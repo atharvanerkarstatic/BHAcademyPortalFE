@@ -8,6 +8,7 @@ export default function VirtualTrainingDivisionReportPage() {
     <ReportPageLayout
       title="Virtual Training (Division)"
       exportPermission={["virtual-training-division.export", "reports.export", "reports.read", "audit.read", "system.all"]}
+      divisionPermission={["virtual-training-division.export", "reports.export", "reports.read", "audit.read"]}
       fields={["division", "region", "language", "course", "dateRange"]}
       onGenerate={async (filters) => {
         return exportVirtualTrainingDivisionAction({

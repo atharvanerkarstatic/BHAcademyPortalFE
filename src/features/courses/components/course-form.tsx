@@ -39,7 +39,6 @@ interface CourseFormProps {
 
 interface CourseTranslationFields {
   courseName: string;
-  courseLevel: string;
   courseDetails: string;
 }
 
@@ -92,6 +91,7 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
   // Non-translated primary course fields
   const [categoryId, setCategoryId] = useState("");
   const [courseCode, setCourseCode] = useState("");
+  const [courseLevel, setCourseLevel] = useState("Beginner");
   const [duration, setDuration] = useState("");
   const [courseMode, setCourseMode] = useState("virtual");
   const [points, setPoints] = useState<number | "">(0);
@@ -115,6 +115,7 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
   const resetForm = () => {
     setCategoryId("");
     setCourseCode("");
+    setCourseLevel("Beginner");
     setDuration("");
     setCourseMode("virtual");
     setPoints(0);
@@ -181,6 +182,7 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                 : ""
             );
             setCourseCode(item.courseCode || "");
+            setCourseLevel(item.courseLevel || "Beginner");
             setDuration(item.duration || "");
 
             const rawMode = (item.mode || "virtual").trim();
@@ -211,7 +213,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                 if (!Number.isFinite(langId) || langId <= 0) continue;
                 mappedTranslations[langId] = {
                   courseName: t.courseName ?? "",
-                  courseLevel: t.courseLevel ?? "",
                   courseDetails: t.courseDetails ?? "",
                 };
               }
@@ -223,10 +224,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                 courseName:
                   item.courseName ??
                   mappedTranslations[rootLangId]?.courseName ??
-                  "",
-                courseLevel:
-                  item.courseLevel ??
-                  mappedTranslations[rootLangId]?.courseLevel ??
                   "",
                 courseDetails:
                   item.courseDetails ??
@@ -245,7 +242,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
               ) {
                 mappedTranslations[fallbackEngId] = {
                   courseName: item.courseName ?? "",
-                  courseLevel: item.courseLevel ?? "",
                   courseDetails: item.courseDetails ?? "",
                 };
               }
@@ -289,7 +285,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
       ...prev,
       [languageId]: {
         courseName: prev[languageId]?.courseName ?? "",
-        courseLevel: prev[languageId]?.courseLevel ?? "",
         courseDetails: prev[languageId]?.courseDetails ?? "",
         [field]: value,
       },
@@ -382,12 +377,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
       return;
     }
 
-    const cleanEngLevel = sanitizeTextInput(engFields?.courseLevel || "", 100);
-    if (!cleanEngLevel) {
-      toastError("English Course Level is required.");
-      return;
-    }
-
     const cleanEngDetails = sanitizeTextInput(
       engFields?.courseDetails || "",
       5000
@@ -397,18 +386,20 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
       return;
     }
 
-    // Build courses[] payload dynamically by languageId; omit empty optional translations
+    const cleanCourseLevel = sanitizeTextInput(courseLevel, 100) || "Beginner";
+
+    // Build courses[] payload dynamically by languageId; omit English (sent at root) and empty optional translations
     const coursesPayload: CourseTranslationPayload[] = [];
     for (const lang of languages) {
       const langId = Number(lang.languageId);
       if (!Number.isFinite(langId) || langId <= 0) continue;
+      if (langId === engLangId) continue;
 
       const entry = translations[langId];
       const cleanName = sanitizeTextInput(entry?.courseName || "", 255);
-      const cleanLevel = sanitizeTextInput(entry?.courseLevel || "", 100);
       const cleanDetails = sanitizeTextInput(entry?.courseDetails || "", 5000);
 
-      if (!cleanName && !cleanLevel && !cleanDetails) {
+      if (!cleanName && !cleanDetails) {
         continue;
       }
 
@@ -416,7 +407,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
         languageId: langId,
         ...(cleanName ? { courseName: cleanName } : {}),
         ...(cleanDetails ? { courseDetails: cleanDetails } : {}),
-        ...(cleanLevel ? { courseLevel: cleanLevel } : {}),
       });
     }
 
@@ -430,7 +420,7 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
       courseName: cleanEngName,
       points: sanitizeNonNegativeNumber(points, 0, 0),
       noOfVideos: sanitizeNonNegativeNumber(noOfVideos, 0, 0),
-      courseLevel: cleanEngLevel,
+      courseLevel: cleanCourseLevel,
       duration: cleanDuration,
       courseDetails: cleanEngDetails,
       imageUrl: cleanImageUrl || undefined,
@@ -555,6 +545,34 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                     className="h-9 text-xs font-mono uppercase"
                     required
                   />
+                </div>
+              </div>
+
+              {/* Course Level */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                <Label
+                  htmlFor="course-level"
+                  className="text-xs font-semibold text-slate-700 sm:text-right"
+                >
+                  Course Level
+                </Label>
+                <div className="sm:col-span-3">
+                  <select
+                    id="course-level"
+                    value={courseLevel}
+                    onChange={(e) => setCourseLevel(e.target.value)}
+                    className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    {courseLevel &&
+                      !DEFAULT_COURSE_LEVELS.includes(
+                        courseLevel as (typeof DEFAULT_COURSE_LEVELS)[number]
+                      ) && <option value={courseLevel}>{courseLevel}</option>}
+                    {DEFAULT_COURSE_LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {lvl}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -783,9 +801,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                         <th className="py-3 px-4 min-w-[260px]">
                           Course Name
                         </th>
-                        <th className="py-3 px-4 w-[200px] min-w-[180px]">
-                          Course Level
-                        </th>
                         <th className="py-3 px-4 min-w-[340px]">
                           Course Details
                         </th>
@@ -797,16 +812,8 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                         const isEnglish = isEnglishLanguage(lang);
                         const current = translations[langId] ?? {
                           courseName: "",
-                          courseLevel: "",
                           courseDetails: "",
                         };
-
-                        const currentLevelTrimmed = current.courseLevel.trim();
-                        const isCustomLevel =
-                          currentLevelTrimmed !== "" &&
-                          !DEFAULT_COURSE_LEVELS.includes(
-                            currentLevelTrimmed as (typeof DEFAULT_COURSE_LEVELS)[number]
-                          );
 
                         return (
                           <tr
@@ -865,35 +872,6 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                                 className="h-9 text-xs bg-white"
                                 required={isEnglish}
                               />
-                            </td>
-
-                            <td className="py-3 px-4 align-top">
-                              <select
-                                id={`course-level-${langId}`}
-                                aria-label={`${formatLanguageName(lang)} Course Level`}
-                                value={current.courseLevel}
-                                onChange={(e) =>
-                                  handleTranslationChange(
-                                    langId,
-                                    "courseLevel",
-                                    e.target.value
-                                  )
-                                }
-                                required={isEnglish}
-                                className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              >
-                                <option value="">Select Course Level</option>
-                                {isCustomLevel && (
-                                  <option value={currentLevelTrimmed}>
-                                    {currentLevelTrimmed}
-                                  </option>
-                                )}
-                                {DEFAULT_COURSE_LEVELS.map((lvl) => (
-                                  <option key={lvl} value={lvl}>
-                                    {lvl}
-                                  </option>
-                                ))}
-                              </select>
                             </td>
 
                             <td className="py-3 px-4 align-top">

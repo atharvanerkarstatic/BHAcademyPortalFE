@@ -54,6 +54,7 @@ export default function TrainerWiseSummaryReportPage() {
       breadcrumbTitle="Trainer-wise Summary"
       fields={["division", "region", "language", "course", "dateRange"]}
       exportPermission={["trainer-wise-summary.export", "reports.export", "reports.read", "audit.read", "system.all"]}
+      divisionPermission={["trainer-wise-summary.export", "trainer-wise-summary.read", "reports.export", "reports.read", "dashboard.read", "audit.read"]}
       autoFetchOnMount={true}
       onViewReport={async (filters) => {
         await fetchDashboardData(filters, true);

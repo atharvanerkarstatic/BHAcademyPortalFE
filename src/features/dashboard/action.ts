@@ -3,6 +3,7 @@
 import { apiFetch, ApiError } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth-server";
 import { hasPermission } from "@/lib/auth-jwt";
+import { getCityDivisionsAction } from "@/features/cities/action";
 import type {
   DashboardApiResponse,
   DashboardData,
@@ -65,27 +66,7 @@ export async function getDivisionsAction(): Promise<{
     };
   }
 
-  try {
-    const res = await apiFetch<{
-      success: boolean;
-      status: number;
-      message: string;
-      data: string[];
-    }>("/v1/city/division");
-    return {
-      success: true,
-      data: Array.isArray(res.data) ? res.data : [],
-    };
-  } catch (error) {
-    console.error("Failed to fetch divisions:", error);
-    const message =
-      error instanceof ApiError ? error.message : "Failed to load divisions.";
-    return {
-      success: false,
-      error: message,
-      data: [],
-    };
-  }
+  return getCityDivisionsAction("dashboard.read");
 }
 
 export async function getModuleWiseDashboardAction(payload: ModuleWiseFilterPayload): Promise<{

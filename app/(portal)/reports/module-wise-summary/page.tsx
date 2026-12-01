@@ -58,6 +58,7 @@ export default function ModuleWiseSummaryReportPage() {
       breadcrumbTitle="Module Wise Summary"
       fields={["modeOfTraining", "trainer", "division", "region", "language", "course", "dateRange"]}
       exportPermission={["module-wise-summary.export", "reports.export", "reports.read", "audit.read", "system.all"]}
+      divisionPermission={["module-wise-summary.export", "module-wise-summary.read", "reports.export", "reports.read", "dashboard.read", "audit.read"]}
       autoFetchOnMount={true}
       onViewReport={async (filters) => {
         await fetchDashboardData(filters, true);

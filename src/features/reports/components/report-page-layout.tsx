@@ -41,6 +41,7 @@ export interface ReportPageLayoutProps {
   cardTitle?: string;
   showEmailSection?: boolean;
   exportPermission?: string | string[];
+  divisionPermission?: string | string[];
 }
 
 export function ReportPageLayout({
@@ -57,6 +58,7 @@ export function ReportPageLayout({
   cardTitle,
   showEmailSection = true,
   exportPermission,
+  divisionPermission,
 }: ReportPageLayoutProps) {
   const { can } = useAuth();
   const canExport = exportPermission ? can(exportPermission) : true;
@@ -106,7 +108,10 @@ export function ReportPageLayout({
   };
 
   useEffect(() => {
-    getReportFilterOptionsAction().then((res) => {
+    getReportFilterOptionsAction({
+      fields,
+      divisionPermission: divisionPermission ?? exportPermission,
+    }).then((res) => {
       if (res.languages) setLanguages(res.languages);
       if (res.courses) setCourses(res.courses);
       if (res.trainers) setTrainers(res.trainers);
@@ -361,6 +366,7 @@ export function ReportPageLayout({
                     <select
                       disabled
                       value=""
+                      suppressHydrationWarning
                       className="w-full rounded border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm text-slate-400 cursor-not-allowed shadow-none"
                     >
                       <option value="">Select Division first</option>

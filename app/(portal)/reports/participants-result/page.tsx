@@ -8,6 +8,7 @@ export default function ParticipantsResultReportPage() {
     <ReportPageLayout
       title="Participants Result"
       exportPermission={["participants-results.export", "reports.export", "reports.read", "audit.read", "system.all"]}
+      divisionPermission={["participants-results.export", "reports.export", "reports.read", "audit.read"]}
       fields={["modeOfTraining", "division", "region", "trainer", "language", "course", "dateRange"]}
       onGenerate={async (filters) => {
         return exportParticipantsResultAction({

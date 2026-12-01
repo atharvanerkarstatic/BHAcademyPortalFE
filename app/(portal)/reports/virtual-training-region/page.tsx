@@ -8,6 +8,7 @@ export default function VirtualTrainingRegionReportPage() {
     <ReportPageLayout
       title="Virtual Training (Region)"
       exportPermission={["virtual-training-region.export", "reports.export", "reports.read", "audit.read", "system.all"]}
+      divisionPermission={["virtual-training-region.export", "reports.export", "reports.read", "audit.read"]}
       fields={["division", "region", "language", "course", "dateRange"]}
       onGenerate={async (filters) => {
         return exportVirtualTrainingRegionAction({

@@ -218,7 +218,29 @@ export async function deleteCityAction(id: number | string): Promise<{
   }
 }
 
-export async function getCityDivisionsAction(): Promise<{
+async function resolveDivisionPermissionParam(
+  permission?: string | string[]
+): Promise<string | undefined> {
+  if (!permission) return undefined;
+
+  const candidates = (Array.isArray(permission) ? permission : [permission])
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0 && p !== "system.all");
+
+  if (candidates.length === 0) return undefined;
+  if (candidates.length === 1) return candidates[0];
+
+  const user = await getCurrentUser();
+  const userPerms = user?.permissions ?? [];
+
+  const exactMatch = candidates.find((p) => userPerms.includes(p));
+  return exactMatch ?? candidates[0];
+}
+
+async function fetchDivisionList(
+  endpoint: string,
+  fallbackError: string
+): Promise<{
   success: boolean;
   data: string[];
   message?: string;
@@ -230,7 +252,7 @@ export async function getCityDivisionsAction(): Promise<{
       status: number;
       message: string;
       data: string[];
-    }>("/v1/city/division");
+    }>(endpoint);
 
     return {
       success: true,
@@ -238,15 +260,39 @@ export async function getCityDivisionsAction(): Promise<{
       message: res?.message,
     };
   } catch (error) {
-    console.error("Failed to fetch city divisions:", error);
-    const message =
-      error instanceof ApiError ? error.message : "Failed to load divisions.";
+    console.error(`Failed to fetch divisions from ${endpoint}:`, error);
+    const message = error instanceof ApiError ? error.message : fallbackError;
     return {
       success: false,
       error: message,
       data: [],
     };
   }
+}
+
+export async function getCityDivisionsAction(
+  permission?: string | string[]
+): Promise<{
+  success: boolean;
+  data: string[];
+  message?: string;
+  error?: string;
+}> {
+  const resolvedPermission = await resolveDivisionPermissionParam(permission);
+  const query = resolvedPermission
+    ? `?permission=${encodeURIComponent(resolvedPermission)}`
+    : "";
+
+  return fetchDivisionList(`/v1/city/division${query}`, "Failed to load divisions.");
+}
+
+export async function getAllDivisionsAction(): Promise<{
+  success: boolean;
+  data: string[];
+  message?: string;
+  error?: string;
+}> {
+  return fetchDivisionList("/v1/city/all-division", "Failed to load all divisions.");
 }
 
 export async function getCityRegionsAction(division?: string): Promise<{

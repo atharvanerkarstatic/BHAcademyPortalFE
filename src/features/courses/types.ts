@@ -26,7 +26,6 @@ export type CourseTranslationPayload = {
   languageId: number;
   courseName?: string;
   courseDetails?: string;
-  courseLevel?: string;
 };
 
 export type CourseItem = {

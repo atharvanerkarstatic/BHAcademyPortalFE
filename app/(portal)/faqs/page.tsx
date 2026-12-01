@@ -253,6 +253,7 @@ export default function FaqsPage() {
                 id="faq-lang"
                 value={language}
                 onChange={(e) => handleLanguageChange(e.target.value)}
+                suppressHydrationWarning
                 className="h-8 rounded-lg border border-input bg-transparent px-2 text-xs font-medium text-slate-700 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {LANGUAGES.map((lang) => (

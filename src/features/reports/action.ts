@@ -336,13 +336,21 @@ export async function getRegionsByDivisionAction(division?: string): Promise<{
   return getCityRegionsAction(division);
 }
 
-export async function getReportFilterOptionsAction() {
+export async function getReportFilterOptionsAction(options?: {
+  fields?: string[];
+  divisionPermission?: string | string[];
+}) {
   const user = await getCurrentUser();
+  const shouldFetchDivisions =
+    !options?.fields || options.fields.includes("division");
+
   const [langRes, coursesRes, trainersRes, divisionsRes, regionsRes] = await Promise.all([
     getAllLanguagesAction(),
     getCoursesAction({ status: "ACTIVE", size: 100 }),
     getTrainersAction({ size: 200 }),
-    getCityDivisionsAction(),
+    shouldFetchDivisions
+      ? getCityDivisionsAction(options?.divisionPermission)
+      : Promise.resolve({ success: true, data: [] as string[] }),
     getCityRegionsAction(),
   ]);
 

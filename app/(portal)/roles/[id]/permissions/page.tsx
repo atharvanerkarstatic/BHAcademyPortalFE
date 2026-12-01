@@ -13,8 +13,53 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth-context";
 import { getRolePermissionsAction, updateRolePermissionsAction } from "@/features/roles/action";
-import { getCityDivisionsAction } from "@/features/cities/action";
+import { getAllDivisionsAction } from "@/features/cities/action";
 import type { RolePermissionsData, PermissionItem, UpdateRolePermissionsPayload } from "@/features/roles/types";
+
+function getPermissionScopes(p: PermissionItem): string[] {
+  const rawScopes =
+    typeof p.supportedScopes === "string" && p.supportedScopes.trim().length > 0
+      ? p.supportedScopes.split(",")
+      : [];
+
+  const unique: string[] = [];
+  for (const s of rawScopes) {
+    const cleaned = String(s ?? "").trim();
+    if (cleaned && !unique.includes(cleaned)) {
+      unique.push(cleaned);
+    }
+  }
+  return unique;
+}
+
+function isDivisionScope(scope?: string | null): boolean {
+  return String(scope ?? "").trim().toUpperCase() === "DIVISION";
+}
+
+function buildInitialPermissionMaps(data: RolePermissionsData) {
+  const assignedMap: Record<number, boolean> = {};
+  const scopeMap: Record<number, string> = {};
+  const divMap: Record<number, string[]> = {};
+
+  Object.values(data.permissions || {}).forEach((list) => {
+    list.forEach((p) => {
+      assignedMap[p.permissionId] = Boolean(p.assigned);
+      const scopes = getPermissionScopes(p);
+      const assignedScope = p.assignedScope?.trim() || "";
+      const initialScope =
+        assignedScope && (scopes.length === 0 || scopes.includes(assignedScope))
+          ? assignedScope
+          : scopes[0] ?? "";
+      scopeMap[p.permissionId] = initialScope;
+      divMap[p.permissionId] =
+        isDivisionScope(initialScope) && Array.isArray(p.assignedDivisions)
+          ? p.assignedDivisions
+          : [];
+    });
+  });
+
+  return { assignedMap, scopeMap, divMap };
+}
 
 function DivisionMultiSelect({
   divisions,
@@ -94,26 +139,32 @@ function DivisionMultiSelect({
               </button>
             )}
           </div>
-          {divisions.map((div) => {
-            const isChecked = selected.includes(div);
-            return (
-              <label
-                key={div}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleDivision(div);
-                }}
-                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50 select-none"
-              >
-                <Checkbox
-                  checked={isChecked}
-                  onCheckedChange={() => toggleDivision(div)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
-                />
-                <span className="truncate">{div}</span>
-              </label>
-            );
-          })}
+          {divisions.length === 0 ? (
+            <p className="px-2 py-1.5 text-[11px] text-slate-400 italic">
+              No divisions available
+            </p>
+          ) : (
+            divisions.map((div) => {
+              const isChecked = selected.includes(div);
+              return (
+                <label
+                  key={div}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleDivision(div);
+                  }}
+                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50 select-none"
+                >
+                  <Checkbox
+                    checked={isChecked}
+                    onCheckedChange={() => toggleDivision(div)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                  />
+                  <span className="truncate">{div}</span>
+                </label>
+              );
+            })
+          )}
         </div>
       )}
     </div>
@@ -148,7 +199,7 @@ export default function RolePermissionsPage() {
       setLoading(true);
       const [res, divRes] = await Promise.all([
         getRolePermissionsAction(roleId),
-        getCityDivisionsAction(),
+        getAllDivisionsAction(),
       ]);
       if (!mounted) return;
 
@@ -158,24 +209,10 @@ export default function RolePermissionsPage() {
 
       if (res.success && res.data) {
         setRoleData(res.data);
-        const initialMap: Record<number, boolean> = {};
-        const initialScopeMap: Record<number, string> = {};
-        const initialDivMap: Record<number, string[]> = {};
-
-        Object.values(res.data.permissions || {}).forEach((list) => {
-          list.forEach((p) => {
-            initialMap[p.permissionId] = Boolean(p.assigned);
-            // Default scope to assignedScope, or first availableScope, or "ALL"
-            const defScope =
-              p.assignedScope ||
-              (p.availableScopes && p.availableScopes.length > 0 ? p.availableScopes[0] : "ALL");
-            initialScopeMap[p.permissionId] = defScope;
-            initialDivMap[p.permissionId] = Array.isArray(p.assignedDivisions) ? p.assignedDivisions : [];
-          });
-        });
-        setPermissionStates(initialMap);
-        setPermissionScopes(initialScopeMap);
-        setPermissionDivisions(initialDivMap);
+        const { assignedMap, scopeMap, divMap } = buildInitialPermissionMaps(res.data);
+        setPermissionStates(assignedMap);
+        setPermissionScopes(scopeMap);
+        setPermissionDivisions(divMap);
       } else {
         toastError(res.error || "Failed to load role permissions");
       }
@@ -193,10 +230,19 @@ export default function RolePermissionsPage() {
 
   const togglePermission = (permissionId: number) => {
     if (!canUpdatePermissions) return;
+    const nextAssigned = !permissionStates[permissionId];
     setPermissionStates((prev) => ({
       ...prev,
-      [permissionId]: !prev[permissionId],
+      [permissionId]: nextAssigned,
     }));
+    if (!nextAssigned) {
+      setValidationErrors((prev) => {
+        if (!(permissionId in prev)) return prev;
+        const next = { ...prev };
+        delete next[permissionId];
+        return next;
+      });
+    }
   };
 
   const handleScopeChange = (permissionId: number, scope: string) => {
@@ -205,6 +251,19 @@ export default function RolePermissionsPage() {
       ...prev,
       [permissionId]: scope,
     }));
+
+    if (!isDivisionScope(scope)) {
+      setPermissionDivisions((prev) => ({
+        ...prev,
+        [permissionId]: [],
+      }));
+      setValidationErrors((prev) => {
+        if (!(permissionId in prev)) return prev;
+        const next = { ...prev };
+        delete next[permissionId];
+        return next;
+      });
+    }
   };
 
   const handleDivisionsChange = (permissionId: number, divisions: string[]) => {
@@ -231,6 +290,15 @@ export default function RolePermissionsPage() {
       });
       return next;
     });
+    if (!assignAll) {
+      setValidationErrors((prev) => {
+        const next = { ...prev };
+        categoryPermissions.forEach((p) => {
+          delete next[p.permissionId];
+        });
+        return next;
+      });
+    }
   };
 
   // Filter modules based on search
@@ -271,20 +339,22 @@ export default function RolePermissionsPage() {
       return null;
     };
 
-    // Validation: Check if any assigned permission with division scope has 0 divisions selected
+    // Validation: Check if any assigned permission with selected DIVISION scope has 0 divisions selected
     const errors: Record<number, string> = {};
     const missingDivPermNames: string[] = [];
+
+    const getChosenScope = (perm: PermissionItem | null, permId: number) => {
+      const scopes = perm ? getPermissionScopes(perm) : [];
+      return permissionScopes[permId] || scopes[0] || "";
+    };
 
     Object.entries(permissionStates).forEach(([permIdStr, isAssigned]) => {
       if (isAssigned) {
         const permId = Number(permIdStr);
         const perm = findPerm(permId);
-        const hasDivisionScope =
-          perm &&
-          (perm.supportedScopes?.split(",").map((s) => s.trim()).includes("DIVISION") ||
-            perm.availableScopes?.includes("DIVISION"));
+        const selectedScope = getChosenScope(perm, permId);
 
-        if (hasDivisionScope) {
+        if (isDivisionScope(selectedScope)) {
           const selectedDivs = permissionDivisions[permId] || [];
           if (selectedDivs.length === 0) {
             errors[permId] = "At least one division must be selected.";
@@ -314,22 +384,18 @@ export default function RolePermissionsPage() {
         if (isAssigned) {
           const permId = Number(permIdStr);
           const perm = findPerm(permId);
-          const hasDivisionScope =
-            perm &&
-            (perm.supportedScopes?.split(",").map((s) => s.trim()).includes("DIVISION") ||
-              perm.availableScopes?.includes("DIVISION"));
+          const chosenScope = getChosenScope(perm, permId);
 
-          if (hasDivisionScope) {
-            selectedPayload.push({
-              permissionId: permId,
-              scope: "DIVISION",
-              divisions: permissionDivisions[permId] || [],
-            });
-          } else {
-            const chosenScope = permissionScopes[permId] || "ALL";
+          if (isDivisionScope(chosenScope)) {
             selectedPayload.push({
               permissionId: permId,
               scope: chosenScope,
+              divisions: permissionDivisions[permId] || [],
+            });
+          } else {
+            selectedPayload.push({
+              permissionId: permId,
+              ...(chosenScope ? { scope: chosenScope } : {}),
             });
           }
         }
@@ -342,23 +408,10 @@ export default function RolePermissionsPage() {
       if (res.success && res.data) {
         success(res.message || "Role permissions updated successfully");
         setRoleData(res.data);
-        const updatedMap: Record<number, boolean> = {};
-        const updatedScopeMap: Record<number, string> = {};
-        const updatedDivMap: Record<number, string[]> = {};
-
-        Object.values(res.data.permissions || {}).forEach((list) => {
-          list.forEach((p) => {
-            updatedMap[p.permissionId] = Boolean(p.assigned);
-            const defScope =
-              p.assignedScope ||
-              (p.availableScopes && p.availableScopes.length > 0 ? p.availableScopes[0] : "ALL");
-            updatedScopeMap[p.permissionId] = defScope;
-            updatedDivMap[p.permissionId] = Array.isArray(p.assignedDivisions) ? p.assignedDivisions : [];
-          });
-        });
-        setPermissionStates(updatedMap);
-        setPermissionScopes(updatedScopeMap);
-        setPermissionDivisions(updatedDivMap);
+        const { assignedMap, scopeMap, divMap } = buildInitialPermissionMaps(res.data);
+        setPermissionStates(assignedMap);
+        setPermissionScopes(scopeMap);
+        setPermissionDivisions(divMap);
         setValidationErrors({});
       } else {
         toastError(res.error || "Failed to update role permissions");
@@ -496,9 +549,18 @@ export default function RolePermissionsPage() {
                         {perms.map((p) => {
                           const isAssigned = Boolean(permissionStates[p.permissionId]);
                           const inputId = `perm-${p.permissionId}`;
-                          const isDivScope =
-                            p.supportedScopes?.split(",").map((s) => s.trim()).includes("DIVISION") ||
-                            p.availableScopes?.includes("DIVISION");
+                          const availableScopeOptions = getPermissionScopes(p);
+                          const selectedScope =
+                            permissionScopes[p.permissionId] ||
+                            availableScopeOptions[0] ||
+                            "";
+                          const showDivisionSelector = isDivisionScope(selectedScope);
+                          const selectedDivs = permissionDivisions[p.permissionId] || [];
+                          const hasDivError =
+                            showDivisionSelector &&
+                            isAssigned &&
+                            Boolean(validationErrors[p.permissionId]);
+
                           return (
                             <div
                               key={p.permissionId}
@@ -506,7 +568,7 @@ export default function RolePermissionsPage() {
                                 if (canUpdatePermissions) togglePermission(p.permissionId);
                               }}
                               className={`relative flex items-start gap-3.5 px-4 py-3 transition-colors ${
-                                isDivScope ? "focus-within:z-40 hover:z-30" : ""
+                                showDivisionSelector ? "focus-within:z-40 hover:z-30" : ""
                               } ${
                                 canUpdatePermissions ? "cursor-pointer hover:bg-slate-50/80" : ""
                               } ${
@@ -543,20 +605,42 @@ export default function RolePermissionsPage() {
                                 </p>
                               </div>
 
-                              {/* Scope or Division Selector */}
-                              {(() => {
-                                const hasDivisionScope =
-                                  p.supportedScopes?.split(",").map((s) => s.trim()).includes("DIVISION") ||
-                                  p.availableScopes?.includes("DIVISION");
+                              {/* Dynamic Scope Single-Select & Conditional Division Multi-Select */}
+                              {(availableScopeOptions.length > 0 || showDivisionSelector) && (
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="flex flex-col items-end gap-1 shrink-0 pt-0.5"
+                                >
+                                  <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                                    {availableScopeOptions.length > 0 && (
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-[10px] uppercase font-semibold text-slate-400">
+                                          Scope:
+                                        </span>
+                                        {canUpdatePermissions ? (
+                                          <select
+                                            value={selectedScope}
+                                            onChange={(e) =>
+                                              handleScopeChange(p.permissionId, e.target.value)
+                                            }
+                                            disabled={!isAssigned}
+                                            className="h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                          >
+                                            {availableScopeOptions.map((sc) => (
+                                              <option key={sc} value={sc}>
+                                                {sc}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        ) : (
+                                          <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                            {selectedScope}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
 
-                                if (hasDivisionScope) {
-                                  const selectedDivs = permissionDivisions[p.permissionId] || [];
-                                  const hasError = isAssigned && Boolean(validationErrors[p.permissionId]);
-                                  return (
-                                    <div
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="flex flex-col items-end gap-1 shrink-0 pt-0.5"
-                                    >
+                                    {showDivisionSelector && (
                                       <div className="flex items-center gap-1.5">
                                         <span className="text-[10px] uppercase font-semibold text-slate-400">
                                           Division:
@@ -565,9 +649,11 @@ export default function RolePermissionsPage() {
                                           <DivisionMultiSelect
                                             divisions={divisionList}
                                             selected={selectedDivs}
-                                            onChange={(vals) => handleDivisionsChange(p.permissionId, vals)}
+                                            onChange={(vals) =>
+                                              handleDivisionsChange(p.permissionId, vals)
+                                            }
                                             disabled={!isAssigned}
-                                            hasError={hasError}
+                                            hasError={hasDivError}
                                           />
                                         ) : (
                                           <div className="flex flex-wrap gap-1 max-w-[200px]">
@@ -581,55 +667,23 @@ export default function RolePermissionsPage() {
                                                 </span>
                                               ))
                                             ) : (
-                                              <span className="text-[11px] text-slate-400 italic">None</span>
+                                              <span className="text-[11px] text-slate-400 italic">
+                                                None
+                                              </span>
                                             )}
                                           </div>
                                         )}
                                       </div>
-                                      {hasError && (
-                                        <span className="text-[10px] font-medium text-rose-600">
-                                          Select at least 1 division
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                }
+                                    )}
+                                  </div>
 
-                                if (p.availableScopes && p.availableScopes.length > 1) {
-                                  return (
-                                    <div
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="flex items-center gap-1.5 shrink-0 pt-0.5"
-                                    >
-                                      <span className="text-[10px] uppercase font-semibold text-slate-400">
-                                        Scope:
-                                      </span>
-                                      {canUpdatePermissions ? (
-                                        <select
-                                          value={permissionScopes[p.permissionId] || p.availableScopes[0]}
-                                          onChange={(e) =>
-                                            handleScopeChange(p.permissionId, e.target.value)
-                                          }
-                                          disabled={!isAssigned}
-                                          className="h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                          {p.availableScopes.map((sc) => (
-                                            <option key={sc} value={sc}>
-                                              {sc}
-                                            </option>
-                                          ))}
-                                        </select>
-                                      ) : (
-                                        <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                                          {permissionScopes[p.permissionId] || p.availableScopes[0]}
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                }
-
-                                return null;
-                              })()}
+                                  {hasDivError && (
+                                    <span className="text-[10px] font-medium text-rose-600">
+                                      Select at least 1 division
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           );
                         })}
