@@ -1,8 +1,9 @@
 export type LanguageItem = {
-  languageId: string;
+  languageId: number | string;
   language: string;
   languageCode: string | null;
-  nativeName: string | null;
+  nativeName?: string | null;
+  translation?: string | null;
   isDefault: boolean;
   isActive: boolean;
 };
@@ -32,14 +33,9 @@ export type CreateLanguagePayload = {
   language: string;
   languageCode?: string | null;
   nativeName?: string | null;
+  translation?: string | null;
   isDefault: boolean;
   isActive: boolean;
 };
 
-export type UpdateLanguagePayload = {
-  language: string;
-  languageCode?: string | null;
-  nativeName?: string | null;
-  isDefault: boolean;
-  isActive: boolean;
-};
+export type UpdateLanguagePayload = CreateLanguagePayload;

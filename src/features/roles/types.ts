@@ -54,11 +54,13 @@ export interface PermissionItem {
   assigned: boolean;
   availableScopes?: string[];
   assignedScope?: string | null;
+  assignedDivisions?: string[];
 }
 
 export interface UpdateRolePermissionPayloadItem {
   permissionId: number;
   scope?: string;
+  divisions?: string[];
 }
 
 export interface UpdateRolePermissionsPayload {

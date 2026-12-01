@@ -1,6 +1,6 @@
 const API_URLS = {
-  dev: "https://bhps-dev-e5405195a6cd.herokuapp.com/api",
-  uat: "https:///api",
+  dev: "http://localhost:8080/api",
+  uat: "https://bhps-dev-e5405195a6cd.herokuapp.com/api",
   prod: "https:///api",
 } as const;
 

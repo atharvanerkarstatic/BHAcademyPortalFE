@@ -101,8 +101,9 @@ export function LanguageSelect({
     return lId === lowerVal || lName === lowerVal || lCode === lowerVal;
   });
 
+  const selectedNative = selectedLang?.translation || selectedLang?.nativeName;
   const displayText = selectedLang
-    ? `${selectedLang.nativeName ? `${selectedLang.nativeName} (${selectedLang.language})` : selectedLang.language} Language | Change`
+    ? `${selectedNative ? `${selectedNative} (${selectedLang.language})` : selectedLang.language} Language | Change`
     : stringValue
     ? `${stringValue} Language | Change`
     : "Select Language | Change";
@@ -164,7 +165,7 @@ export function LanguageSelect({
                     key={lang.languageId}
                     type="button"
                     onClick={() => {
-                      onChange(lang.languageId, lang.language, lang.languageCode);
+                      onChange(String(lang.languageId), lang.language, lang.languageCode);
                       setOpen(false);
                     }}
                     className={cn(
@@ -174,7 +175,9 @@ export function LanguageSelect({
                   >
                     <div className="flex flex-col truncate">
                       <span className="truncate text-slate-900 font-medium">
-                        {lang.nativeName ? `${lang.nativeName} (${lang.language})` : lang.language}
+                        {lang.translation || lang.nativeName
+                          ? `${lang.translation || lang.nativeName} (${lang.language})`
+                          : lang.language}
                       </span>
                       <span className="font-mono text-[10px] text-slate-400">
                         {lang.languageCode ? lang.languageCode.toLowerCase() : ""}

@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { LanguageForm } from "@/features/languages/components/language-form";
 
 export default function NewLanguagePage() {
-  redirect("/languages");
+  return <LanguageForm mode="create" />;
 }

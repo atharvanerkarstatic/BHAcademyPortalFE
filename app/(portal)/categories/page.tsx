@@ -120,7 +120,12 @@ export default function CategoriesPage() {
       (item) =>
         Boolean(item.category && item.category.toLowerCase().includes(query)) ||
         (item.categoryId !== undefined && item.categoryId !== null && String(item.categoryId).toLowerCase().includes(query)) ||
-        Boolean(item.categoryHi && item.categoryHi.toLowerCase().includes(query))
+        Boolean(item.categoryHi && item.categoryHi.toLowerCase().includes(query)) ||
+        Boolean(
+          item.translations?.some(
+            (t) => t.category && t.category.toLowerCase().includes(query)
+          )
+        )
     );
   }, [pageData.content, searchInput]);
 
@@ -157,12 +162,20 @@ export default function CategoriesPage() {
       },
       {
         header: "Category Name",
-        cell: (r) => (
-          <div>
-            <p className="font-medium text-slate-900">{r.category}</p>
-            {r.categoryHi && <span className="text-xs text-slate-400">{r.categoryHi}</span>}
-          </div>
-        ),
+        cell: (r) => {
+          const hindiTrans =
+            r.translations?.find(
+              (t) =>
+                t.languageCode?.toLowerCase() === "hi" ||
+                t.language?.toLowerCase() === "hindi"
+            )?.category || r.categoryHi;
+          return (
+            <div>
+              <p className="font-medium text-slate-900">{r.category}</p>
+              {hindiTrans && <span className="text-xs text-slate-400">{hindiTrans}</span>}
+            </div>
+          );
+        },
       },
       {
         header: "Display Order",

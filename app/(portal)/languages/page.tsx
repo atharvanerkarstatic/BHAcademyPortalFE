@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RefreshCw, Pencil, Trash2, Search } from "lucide-react";
+import { Plus, RefreshCw, Pencil, Trash2, Search } from "lucide-react";
 
 import { DataTable, type Column } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
@@ -87,7 +87,7 @@ export default function LanguagesPage() {
     if (!languageToDelete) return;
     setIsDeleting(true);
 
-    const res = await deleteLanguageAction(languageToDelete.languageId);
+    const res = await deleteLanguageAction(String(languageToDelete.languageId));
     setIsDeleting(false);
     setLanguageToDelete(null);
 
@@ -108,6 +108,7 @@ export default function LanguagesPage() {
         (item.language && item.language.toLowerCase().includes(query)) ||
         (item.languageCode && item.languageCode.toLowerCase().includes(query)) ||
         (item.nativeName && item.nativeName.toLowerCase().includes(query)) ||
+        (item.translation && item.translation.toLowerCase().includes(query)) ||
         String(item.languageId).includes(query)
     );
   }, [pageData.content, search]);
@@ -121,12 +122,15 @@ export default function LanguagesPage() {
       },
       {
         header: "Language",
-        cell: (r) => (
-          <div>
-            <p className="font-medium text-slate-900">{r.language}</p>
-            {r.nativeName && <span className="text-xs text-slate-500">{r.nativeName}</span>}
-          </div>
-        ),
+        cell: (r) => {
+          const secondary = r.translation || r.nativeName;
+          return (
+            <div>
+              <p className="font-medium text-slate-900">{r.language}</p>
+              {secondary && <span className="text-xs text-slate-500">{secondary}</span>}
+            </div>
+          );
+        },
       },
       {
         header: "Language Code",
@@ -202,7 +206,7 @@ export default function LanguagesPage() {
         logoSrc="/logo.png"
         columns={columns}
         data={filteredData}
-        getRowId={(r) => r.languageId}
+        getRowId={(r) => String(r.languageId)}
         loading={isPending}
         emptyMessage="No languages found"
         action={
@@ -231,6 +235,14 @@ export default function LanguagesPage() {
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Refresh</span>
+            </Button>
+
+            {/* Add Language button */}
+            <Button asChild size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
+              <Link href="/languages/new">
+                <Plus className="h-4 w-4" />
+                Add Language
+              </Link>
             </Button>
           </div>
         }

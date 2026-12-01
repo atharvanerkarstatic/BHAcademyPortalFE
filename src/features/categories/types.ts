@@ -1,10 +1,25 @@
+export type CategoryTranslationItem = {
+  id?: number | string;
+  categoryId?: number | string;
+  parentId?: number | string;
+  languageId: number | string;
+  language?: string;
+  languageCode?: string | null;
+  category: string;
+};
+
 export type CategoryItem = {
   categoryId: string | number;
   category: string;
+  languageId?: number | string;
+  language?: string;
+  languageCode?: string | null;
   imageUrl?: string;
   displayOrder: number;
   status: "ACTIVE" | "INACTIVE" | string;
   featured: boolean;
+  courseCount?: number;
+  translations?: CategoryTranslationItem[];
   categoryAs?: string;
   categoryBn?: string;
   categoryGu?: string;
@@ -15,7 +30,6 @@ export type CategoryItem = {
   categoryOr?: string;
   categoryTa?: string;
   categoryTe?: string;
-  courseCount?: number;
 };
 
 export type CategoryPageResponse = {
@@ -39,22 +53,17 @@ export type ApiResponse<T> = {
   timestamp?: string;
 };
 
-export type CreateCategoryPayload = {
+export type CategoryPayloadTranslation = {
+  languageId: number;
   category: string;
+};
+
+export type CreateCategoryPayload = {
   imageUrl?: string;
   displayOrder: number;
   status: "ACTIVE" | "INACTIVE";
   featured: boolean;
-  categoryAs?: string;
-  categoryBn?: string;
-  categoryGu?: string;
-  categoryHi?: string;
-  categoryKn?: string;
-  categoryMl?: string;
-  categoryMr?: string;
-  categoryOr?: string;
-  categoryTa?: string;
-  categoryTe?: string;
+  categories: CategoryPayloadTranslation[];
 };
 
 export type UpdateCategoryPayload = CreateCategoryPayload;

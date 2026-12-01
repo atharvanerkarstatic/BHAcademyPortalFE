@@ -21,7 +21,6 @@ export type GetCategoriesParams = {
 
 function sanitizePayload<T extends CreateCategoryPayload | UpdateCategoryPayload>(payload: T): T {
   const sanitized: Record<string, unknown> = {
-    category: payload.category.trim(),
     displayOrder: typeof payload.displayOrder === "number" ? payload.displayOrder : 0,
     status: payload.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     featured: Boolean(payload.featured),
@@ -35,26 +34,17 @@ function sanitizePayload<T extends CreateCategoryPayload | UpdateCategoryPayload
     }
   }
 
-  // Sanitize translation fields
-  const transKeys = [
-    "categoryAs",
-    "categoryBn",
-    "categoryGu",
-    "categoryHi",
-    "categoryKn",
-    "categoryMl",
-    "categoryMr",
-    "categoryOr",
-    "categoryTa",
-    "categoryTe",
-  ] as const;
+  // Sanitize translations array: keep only non-empty translations mapped by languageId
+  const categories = Array.isArray(payload.categories)
+    ? payload.categories
+        .map((item) => ({
+          languageId: Number(item.languageId),
+          category: typeof item.category === "string" ? item.category.trim() : "",
+        }))
+        .filter((item) => !Number.isNaN(item.languageId) && item.category.length > 0)
+    : [];
 
-  for (const key of transKeys) {
-    const val = (payload as Record<string, unknown>)[key];
-    if (typeof val === "string") {
-      sanitized[key] = val.trim();
-    }
-  }
+  sanitized.categories = categories;
 
   return sanitized as T;
 }
@@ -140,13 +130,26 @@ export async function getCategoryByIdAction(id: string) {
 
   try {
     // Note: /v1/category/{id} is removed on backend; fetch from the category list endpoint
-    const listRes = await apiFetch<ApiResponse<CategoryPageResponse>>("/v1/category?page=0&size=200");
-    const found = listRes?.data?.content?.find((item) => String(item.categoryId) === String(id));
-    if (found) {
-      return {
-        success: true,
-        data: found,
-      };
+    let currentPage = 0;
+    let hasNext = true;
+    const maxPages = 10;
+
+    while (hasNext && currentPage < maxPages) {
+      const listRes = await apiFetch<ApiResponse<CategoryPageResponse>>(
+        `/v1/category?page=${currentPage}&size=200`
+      );
+      const found = listRes?.data?.content?.find(
+        (item) => String(item.categoryId) === String(id)
+      );
+      if (found) {
+        return {
+          success: true,
+          data: found,
+        };
+      }
+      hasNext = Boolean(listRes?.data?.hasNext);
+      currentPage += 1;
+      if (!listRes?.data?.content?.length) break;
     }
 
     return {
@@ -215,10 +218,13 @@ export async function updateCategoryAction(id: string, payload: UpdateCategoryPa
   const cleanPayload = sanitizePayload(payload);
 
   try {
-    const res = await apiFetch<ApiResponse<CategoryItem>>(`/v1/category/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(cleanPayload),
-    });
+    const res = await apiFetch<ApiResponse<CategoryItem>>(
+      `/v1/category/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(cleanPayload),
+      }
+    );
 
     revalidatePath("/categories");
 
@@ -250,7 +256,7 @@ export async function deleteCategoryAction(id: string) {
   }
 
   try {
-    const res = await apiFetch<ApiResponse<void>>(`/v1/category/${id}`, {
+    const res = await apiFetch<ApiResponse<void>>(`/v1/category/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
 

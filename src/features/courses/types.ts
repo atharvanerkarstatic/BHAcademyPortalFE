@@ -6,23 +6,52 @@ export type CourseLanguageItem = {
   questionCount?: number;
 };
 
+export type CourseTranslationItem = {
+  id?: number | string;
+  courseId?: number | string;
+  parentId?: number | string | null;
+  languageId: number;
+  language?: string | null;
+  languageCode?: string | null;
+  courseCode?: string | null;
+  courseName?: string | null;
+  courseDetails?: string | null;
+  courseLevel?: string | null;
+  duration?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
+export type CourseTranslationPayload = {
+  languageId: number;
+  courseName?: string;
+  courseDetails?: string;
+  courseLevel?: string;
+};
+
 export type CourseItem = {
   id: number;
+  languageId?: number | null;
+  language?: string | null;
+  languageCode?: string | null;
   categoryId: string | number;
   categoryName: string;
   courseCode?: string;
   courseName: string;
   courseDetails?: string;
-  courseLevel?: "Basic" | "Intermediate" | "Advanced" | string | null;
-  duration?: string;
+  courseLevel?: "Basic" | "Beginner" | "Intermediate" | "Advanced" | string | null;
+  duration?: string | null;
   imageUrl?: string;
   mode?: string;
   noOfCertifications?: string;
   noOfVideos?: number;
   points?: number;
   status: "ACTIVE" | "INACTIVE" | string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  translations?: CourseTranslationItem[] | null;
   languages?: CourseLanguageItem[];
-  // Multilingual courseName
+  // Legacy multilingual fields (kept optional for backward compatibility)
   courseNameAs?: string;
   courseNameBn?: string;
   courseNameGu?: string;
@@ -33,7 +62,6 @@ export type CourseItem = {
   courseNameOr?: string;
   courseNameTa?: string;
   courseNameTe?: string;
-  // Multilingual courseDetails
   courseDetailsAs?: string;
   courseDetailsBn?: string;
   courseDetailsGu?: string;
@@ -44,7 +72,6 @@ export type CourseItem = {
   courseDetailsOr?: string;
   courseDetailsTa?: string;
   courseDetailsTe?: string;
-  // Multilingual courseLevel
   courseLevelAs?: string | null;
   courseLevelBn?: string | null;
   courseLevelGu?: string | null;
@@ -80,46 +107,20 @@ export type ApiResponse<T> = {
 
 export type CreateCoursePayload = {
   categoryId: string | number;
-  courseCode?: string;
+  courseCode: string;
+  languageId: number;
   courseName: string;
   points?: number;
   noOfVideos?: number;
   noOfCertifications?: string;
-  courseLevel?: string;
+  courseLevel: string;
   duration?: string;
-  courseDetails?: string;
+  courseDetails: string;
   imageUrl?: string;
-  mode?: string;
-  courseNameAs?: string;
-  courseNameBn?: string;
-  courseNameGu?: string;
-  courseNameHi?: string;
-  courseNameKn?: string;
-  courseNameMl?: string;
-  courseNameMr?: string;
-  courseNameOr?: string;
-  courseNameTa?: string;
-  courseNameTe?: string;
-  courseDetailsAs?: string;
-  courseDetailsBn?: string;
-  courseDetailsGu?: string;
-  courseDetailsHi?: string;
-  courseDetailsKn?: string;
-  courseDetailsMl?: string;
-  courseDetailsMr?: string;
-  courseDetailsOr?: string;
-  courseDetailsTa?: string;
-  courseDetailsTe?: string;
-  courseLevelAs?: string;
-  courseLevelBn?: string;
-  courseLevelGu?: string;
-  courseLevelHi?: string;
-  courseLevelKn?: string;
-  courseLevelMl?: string;
-  courseLevelMr?: string;
-  courseLevelOr?: string;
-  courseLevelTa?: string;
-  courseLevelTe?: string;
+  mode: string;
+  courses: CourseTranslationPayload[];
 };
 
-export type UpdateCoursePayload = CreateCoursePayload;
+export type UpdateCoursePayload = CreateCoursePayload & {
+  status?: string;
+};
