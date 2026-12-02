@@ -18,6 +18,8 @@ export type CourseTranslationItem = {
   courseDetails?: string | null;
   courseLevel?: string | null;
   duration?: string | null;
+  videoCount?: number;
+  questionCount?: number;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

@@ -93,25 +93,11 @@ type CourseLangRow = {
   questionsCount: number;
 };
 
-const LANGUAGES_META: Array<{
-  num: number;
-  languageId: string;
-  code: string;
-  language: string;
-  nativeLabel: string;
-}> = [
-  { num: 1, languageId: "LANG_01", code: "en", language: "English", nativeLabel: "English" },
-  { num: 2, languageId: "LANG_03", code: "Hi", language: "Hindi", nativeLabel: "हिन्दी (Hindi)" },
-  { num: 3, languageId: "LANG_10", code: "Gu", language: "Gujarati", nativeLabel: "ગુજરાતી (Gujarati)" },
-  { num: 4, languageId: "LANG_11", code: "Mr", language: "Marathi", nativeLabel: "मराठी (Marathi)" },
-  { num: 5, languageId: "LANG_05", code: "Ml", language: "Malayalam", nativeLabel: "മലയാളം (Malayalam)" },
-  { num: 6, languageId: "LANG_04", code: "Kn", language: "Kannada", nativeLabel: "ಕನ್ನಡ (Kannada)" },
-  { num: 7, languageId: "LANG_02", code: "Bn", language: "Bengali", nativeLabel: "বাংলা (Bangla)" },
-  { num: 8, languageId: "LANG_06", code: "Or", language: "Odia", nativeLabel: "ଓଡ଼ିଆ (Odia)" },
-  { num: 9, languageId: "LANG_07", code: "Ta", language: "Tamil", nativeLabel: "தமிழ் (Tamil)" },
-  { num: 10, languageId: "LANG_08", code: "Te", language: "Telugu", nativeLabel: "తెలుగు (Telugu)" },
-  { num: 11, languageId: "LANG_09", code: "As", language: "Assamese", nativeLabel: "অসমীয়া (Assamese)" },
-];
+function isEnglishLangItem(lang: { languageCode?: string | null; language?: string | null }): boolean {
+  const code = lang.languageCode?.trim().toLowerCase() ?? "";
+  const name = lang.language?.trim().toLowerCase() ?? "";
+  return code === "en" || name === "english";
+}
 
 export default function CourseDetailPage() {
   const params = useParams();
@@ -464,13 +450,21 @@ export default function CourseDetailPage() {
             setSelectedLangId(String(enLang.languageId));
           }
 
-          // Initialize toggles from course
+          // Initialize toggles dynamically from languages/course
           const initialPortal: Record<number, boolean> = {};
           const initialTraining: Record<number, boolean> = {};
-          LANGUAGES_META.forEach((m) => {
-            // English is active, others default per API/item
-            initialPortal[m.num] = m.code === "en" ? courseData.status === "ACTIVE" : false;
-            initialTraining[m.num] = m.code === "en";
+          const sortedForToggles = [...langsList].sort((a, b) => {
+            const aEn = isEnglishLangItem(a);
+            const bEn = isEnglishLangItem(b);
+            if (aEn && !bEn) return -1;
+            if (!aEn && bEn) return 1;
+            return (a.language || "").localeCompare(b.language || "");
+          });
+          sortedForToggles.forEach((l, idx) => {
+            const rowNum = idx + 1;
+            const isEn = isEnglishLangItem(l);
+            initialPortal[rowNum] = isEn ? courseData.status === "ACTIVE" : false;
+            initialTraining[rowNum] = isEn;
           });
           setPortalToggles(initialPortal);
           setTrainingToggles(initialTraining);
@@ -598,19 +592,16 @@ export default function CourseDetailPage() {
           (res.data.courseLevel || course?.courseLevel || "BEGINNER").toUpperCase()
         );
       } else {
-        // Fallback from current course state if not found
-        const meta = LANGUAGES_META.find(
-          (m) => m.code.toLowerCase() === langCode.toLowerCase()
+        // Fallback from current course state (translations[] or root English) if not found
+        const isEn = langCode.toLowerCase() === "en";
+        const matchedTrans = course?.translations?.find(
+          (t) => t.languageCode?.trim().toLowerCase() === langCode.toLowerCase()
         );
-        const code = meta?.code || langCode;
-        const isEn = code.toLowerCase() === "en";
-        const nameKey = isEn ? "courseName" : (`courseName${code}` as keyof CourseItem);
-        const descKey = isEn ? "courseDetails" : (`courseDetails${code}` as keyof CourseItem);
         setCurrentTransData(course ? { ...course } : null);
-        setTransCourseName((course?.[nameKey] as string) || (isEn ? course?.courseName || "" : ""));
-        setTransDescription((course?.[descKey] as string) || (isEn ? course?.courseDetails || "" : ""));
-        setTransDuration(course?.duration || "");
-        setTransCourseLevel(((course?.courseLevel as string) || "BEGINNER").toUpperCase());
+        setTransCourseName(matchedTrans?.courseName || (isEn ? course?.courseName || "" : ""));
+        setTransDescription(matchedTrans?.courseDetails || (isEn ? course?.courseDetails || "" : ""));
+        setTransDuration(matchedTrans?.duration || course?.duration || "");
+        setTransCourseLevel(((matchedTrans?.courseLevel || course?.courseLevel || "BEGINNER") as string).toUpperCase());
       }
     } catch (err) {
       console.error("Failed to load translation:", err);
@@ -1336,61 +1327,60 @@ export default function CourseDetailPage() {
     );
   }
 
-  // Build rows with translation existence check and videoCount from API
-  const languageRows: CourseLangRow[] = LANGUAGES_META.map((meta) => {
-    const isEn = meta.code === "en";
-    const nameKey = isEn ? "courseName" : (`courseName${meta.code}` as keyof CourseItem);
-    const translatedName = course[nameKey] as string | undefined;
-    const hasTranslation = Boolean(translatedName && translatedName.trim().length > 0) || isEn;
+  // Build rows dynamically from backend languages + course translations/languages
+  const sortedBackendLanguages = [...allBackendLanguages].sort((a, b) => {
+    const aEn = isEnglishLangItem(a);
+    const bEn = isEnglishLangItem(b);
+    if (aEn && !bEn) return -1;
+    if (!aEn && bEn) return 1;
+    return (a.language || "").localeCompare(b.language || "");
+  });
 
-    // Check if course has a matching item in its languages array from API
-    const apiLang = course.languages?.find((l) => {
-      if (!l) return false;
+  const languageRows: CourseLangRow[] = sortedBackendLanguages.map((lang, idx) => {
+    const rowNum = idx + 1;
+    const isEn = isEnglishLangItem(lang);
+    const langIdStr = String(lang.languageId);
+    const code = (lang.languageCode || "").trim() || langIdStr;
+    const langName = (lang.language || "").trim() || `Language #${langIdStr}`;
 
-      const lCode = l.languageCode?.trim().toLowerCase();
-      const mCode = meta.code?.trim().toLowerCase();
-      if (lCode && mCode && lCode === mCode) return true;
+    const transItem = course.translations?.find(
+      (t) => Number(t.languageId) === Number(lang.languageId)
+    );
+    const apiLang = course.languages?.find(
+      (l) => String(l.languageId) === langIdStr
+    );
 
-      const lName = l.language?.trim().toLowerCase();
-      const mName = meta.language?.trim().toLowerCase();
-      if (lName && mName && lName === mName) return true;
+    const nameInLang = isEn
+      ? course.courseName
+      : transItem?.courseName ?? undefined;
+    const descriptionInLang = isEn
+      ? course.courseDetails
+      : transItem?.courseDetails ?? undefined;
+    const durationInLang = isEn
+      ? course.duration ?? undefined
+      : transItem?.duration ?? undefined;
 
-      // Handle backend language ID matching (by string/numeric or via allBackendLanguages)
-      if (l.languageId && meta.languageId) {
-        if (String(l.languageId) === String(meta.languageId)) return true;
-      }
+    const hasTranslation = Boolean(nameInLang && nameInLang.trim().length > 0) || isEn;
 
-      // Check if backend language list maps this languageId to meta
-      if (l.languageId && allBackendLanguages.length > 0) {
-        const bLang = allBackendLanguages.find((b) => String(b.languageId) === String(l.languageId));
-        if (bLang) {
-          if (bLang.languageCode && mCode && bLang.languageCode.trim().toLowerCase() === mCode) return true;
-          if (bLang.language && mName && bLang.language.trim().toLowerCase() === mName) return true;
-        }
-      }
-
-      return false;
-    });
-
-    const videosCount = typeof apiLang?.videoCount === "number"
-      ? apiLang.videoCount
-      : (apiLang?.videoCount !== undefined && apiLang?.videoCount !== null ? Number(apiLang.videoCount) : 0);
-    const questionsCount = typeof apiLang?.questionCount === "number"
-      ? apiLang.questionCount
-      : (apiLang?.questionCount !== undefined && apiLang?.questionCount !== null ? Number(apiLang.questionCount) : 0);
+    const rawVideos = isEn
+      ? transItem?.videoCount ?? apiLang?.videoCount ?? course.noOfVideos ?? 0
+      : transItem?.videoCount ?? apiLang?.videoCount ?? 0;
+    const rawQuestions = transItem?.questionCount ?? apiLang?.questionCount ?? 0;
 
     return {
-      num: meta.num,
-      languageId: apiLang?.languageId || meta.languageId,
-      code: meta.code,
-      language: meta.language,
-      nativeLabel: meta.nativeLabel,
-      nameInLang: translatedName,
-      portalActive: portalToggles[meta.num] ?? isEn,
-      trainingActive: trainingToggles[meta.num] ?? isEn,
+      num: rowNum,
+      languageId: langIdStr,
+      code,
+      language: langName,
+      nativeLabel: langName,
+      nameInLang,
+      descriptionInLang,
+      durationInLang,
+      portalActive: portalToggles[rowNum] ?? isEn,
+      trainingActive: trainingToggles[rowNum] ?? isEn,
       hasTranslation,
-      videosCount,
-      questionsCount,
+      videosCount: Number(rawVideos) || 0,
+      questionsCount: Number(rawQuestions) || 0,
     };
   });
 
