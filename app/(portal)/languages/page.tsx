@@ -177,7 +177,7 @@ export default function LanguagesPage() {
               </Link>
             </Button>
 
-            <Button
+            {/* <Button
               type="button"
               variant="ghost"
               size="icon-sm"
@@ -186,7 +186,7 @@ export default function LanguagesPage() {
               title="Delete Language"
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </Button> */}
           </div>
         ),
         className: "w-24 text-right",
