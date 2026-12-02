@@ -138,7 +138,6 @@ export default function CourseDetailPage() {
   const [transCourseName, setTransCourseName] = useState("");
   const [transDescription, setTransDescription] = useState("");
   const [transDuration, setTransDuration] = useState("");
-  const [transCourseLevel, setTransCourseLevel] = useState("BEGINNER");
   const [isLoadingTrans, setIsLoadingTrans] = useState(false);
   const [isSavingTrans, setIsSavingTrans] = useState(false);
 
@@ -299,7 +298,6 @@ export default function CourseDetailPage() {
     setTransCourseName("");
     setTransDescription("");
     setTransDuration("");
-    setTransCourseLevel((course?.courseLevel as string)?.toUpperCase() || "BEGINNER");
     setCurrentTransData(null);
   };
 
@@ -588,9 +586,6 @@ export default function CourseDetailPage() {
         setTransCourseName(res.data.courseName || "");
         setTransDescription(res.data.courseDetails || "");
         setTransDuration(res.data.duration || "");
-        setTransCourseLevel(
-          (res.data.courseLevel || course?.courseLevel || "BEGINNER").toUpperCase()
-        );
       } else {
         // Fallback from current course state (translations[] or root English) if not found
         const isEn = langCode.toLowerCase() === "en";
@@ -601,7 +596,6 @@ export default function CourseDetailPage() {
         setTransCourseName(matchedTrans?.courseName || (isEn ? course?.courseName || "" : ""));
         setTransDescription(matchedTrans?.courseDetails || (isEn ? course?.courseDetails || "" : ""));
         setTransDuration(matchedTrans?.duration || course?.duration || "");
-        setTransCourseLevel(((matchedTrans?.courseLevel || course?.courseLevel || "BEGINNER") as string).toUpperCase());
       }
     } catch (err) {
       console.error("Failed to load translation:", err);
@@ -661,7 +655,6 @@ export default function CourseDetailPage() {
         language: selectedLangCode,
         courseName: transCourseName.trim(),
         courseDetails: transDescription.trim(),
-        courseLevel: transCourseLevel || "BEGINNER",
         duration: course.duration || "",
       };
 
@@ -2092,10 +2085,10 @@ export default function CourseDetailPage() {
                 onChange={(newId, newName, newCode) => {
                   setSelectedLangId(newId);
                   setSelectedLangName(newName);
-                  const meta = LANGUAGES_META.find(
-                    (m) => m.languageId === newId || m.language.toLowerCase() === newName.toLowerCase()
+                  const matched = allBackendLanguages.find(
+                    (l) => String(l.languageId) === String(newId) || l.language?.toLowerCase() === newName.toLowerCase()
                   );
-                  const code = (newCode || meta?.code || "en").toLowerCase();
+                  const code = (newCode || matched?.languageCode || "en").toLowerCase();
                   setSelectedLangCode(code);
                   if (course) {
                     fetchTranslationForLanguage(course.id, code, newName);
@@ -2152,24 +2145,6 @@ export default function CourseDetailPage() {
                     placeholder="Description"
                     className="text-xs"
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
-                <Label htmlFor="trans-level" className="text-xs font-bold text-slate-800 sm:text-right">
-                  Course Level
-                </Label>
-                <div className="sm:col-span-3">
-                  <select
-                    id="trans-level"
-                    value={transCourseLevel}
-                    onChange={(e) => setTransCourseLevel(e.target.value)}
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  >
-                    <option value="BEGINNER">BEGINNER</option>
-                    <option value="INTERMEDIATE">INTERMEDIATE</option>
-                    <option value="ADVANCED">ADVANCED</option>
-                  </select>
                 </div>
               </div>
 
