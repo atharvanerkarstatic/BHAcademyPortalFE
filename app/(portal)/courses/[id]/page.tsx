@@ -812,15 +812,15 @@ export default function CourseDetailPage() {
         if (courseLang && !isNaN(Number(courseLang.languageId))) {
           numericLangId = Number(courseLang.languageId);
         } else {
-          // 4. Fallback matching
-          const matchedLang = LANGUAGES_META.find(
-            (m) =>
-              m.languageId === selectedLangId ||
-              m.code.toLowerCase() === selectedLangCode.toLowerCase() ||
-              m.language.toLowerCase() === selectedLangName.toLowerCase()
+          // 4. Fallback matching via course.translations
+          const transLang = course.translations?.find(
+            (t) =>
+              String(t.languageId) === String(selectedLangId) ||
+              (t.languageCode && t.languageCode.toLowerCase() === selectedLangCode.toLowerCase()) ||
+              (t.language && t.language.toLowerCase() === selectedLangName.toLowerCase())
           );
-          if (matchedLang) {
-            numericLangId = matchedLang.num;
+          if (transLang && !isNaN(Number(transLang.languageId))) {
+            numericLangId = Number(transLang.languageId);
           }
         }
       }
@@ -960,12 +960,14 @@ export default function CourseDetailPage() {
       if (backendLang && !isNaN(Number(backendLang.languageId))) {
         numericLangId = Number(backendLang.languageId);
       } else {
-        const matchedLang = LANGUAGES_META.find(
-          (m) =>
-            m.languageId === selectedLangId ||
-            m.code.toLowerCase() === selectedLangCode.toLowerCase()
+        const transLang = course.translations?.find(
+          (t) =>
+            String(t.languageId) === String(selectedLangId) ||
+            (t.languageCode && t.languageCode.toLowerCase() === selectedLangCode.toLowerCase())
         );
-        if (matchedLang) numericLangId = matchedLang.num;
+        if (transLang && !isNaN(Number(transLang.languageId))) {
+          numericLangId = Number(transLang.languageId);
+        }
       }
     }
 
@@ -2215,10 +2217,10 @@ export default function CourseDetailPage() {
                     resetVideoForm();
                     setSelectedLangId(String(newId));
                     setSelectedLangName(newName);
-                    const meta = LANGUAGES_META.find(
-                      (m) => m.languageId === newId || m.language.toLowerCase() === newName.toLowerCase()
+                    const matched = allBackendLanguages.find(
+                      (l) => String(l.languageId) === String(newId) || l.language?.toLowerCase() === newName.toLowerCase()
                     );
-                    const code = (newCode || meta?.code || "en").toLowerCase();
+                    const code = (newCode || matched?.languageCode || "en").toLowerCase();
                     setSelectedLangCode(code);
                   }}
                 />
@@ -2587,10 +2589,10 @@ export default function CourseDetailPage() {
                     resetQuestionForm();
                     setSelectedLangId(String(newId));
                     setSelectedLangName(newName);
-                    const meta = LANGUAGES_META.find(
-                      (m) => m.languageId === newId || m.language.toLowerCase() === newName.toLowerCase()
+                    const matched = allBackendLanguages.find(
+                      (l) => String(l.languageId) === String(newId) || l.language?.toLowerCase() === newName.toLowerCase()
                     );
-                    const code = (newCode || meta?.code || "en").toLowerCase();
+                    const code = (newCode || matched?.languageCode || "en").toLowerCase();
                     setSelectedLangCode(code);
                   }}
                 />
