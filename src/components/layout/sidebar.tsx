@@ -23,16 +23,20 @@ function CollapsibleNavSection({
   pathname,
   closeMobile,
   can,
+  isSystemRole,
   desktopCollapsed,
 }: {
   section: NavSection;
   pathname: string;
   closeMobile: () => void;
   can: (perm: string | string[]) => boolean;
+  isSystemRole: boolean;
   desktopCollapsed: boolean;
 }) {
-  const visibleItems = section.items.filter((item) =>
-    item.permission ? can(item.permission) : true
+  const visibleItems = section.items.filter(
+    (item) =>
+      (item.permission ? can(item.permission) : true) &&
+      (item.requiresSystemRole ? isSystemRole : true)
   );
 
   const isAnyChildActive = visibleItems.some(
@@ -149,6 +153,13 @@ export function Sidebar({ user }: { user: ReactNode }) {
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
   const displayName = fullName || profile?.email || user;
   const avatarUrl = profile?.profilePic;
+  const isSystemRole = Boolean(
+    profile?.roles?.some(
+      (r) =>
+        r.systemRole === true ||
+        (r as { isSystemRole?: boolean }).isSystemRole === true
+    )
+  );
 
   return (
     <>
@@ -240,14 +251,17 @@ export function Sidebar({ user }: { user: ReactNode }) {
                   pathname={pathname}
                   closeMobile={closeMobile}
                   can={can}
+                  isSystemRole={isSystemRole}
                   desktopCollapsed={desktopCollapsed}
                 />
               );
             }
 
-            // Filter section items according to user permissions
-            const visibleItems = section.items.filter((item) =>
-              item.permission ? can(item.permission) : true
+            // Filter section items according to user permissions and system role
+            const visibleItems = section.items.filter(
+              (item) =>
+                (item.permission ? can(item.permission) : true) &&
+                (item.requiresSystemRole ? isSystemRole : true)
             );
 
             if (visibleItems.length === 0) return null;

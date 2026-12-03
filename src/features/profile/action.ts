@@ -13,8 +13,15 @@ export type UserProfile = {
   departmentId?: string;
   mobileNumber?: string;
   profilePic?: string | null;
+  pincode?: string | null;
   status?: string;
-  roles?: Array<{ id: number; code: string; name: string }>;
+  roles?: Array<{
+    id: number;
+    code: string;
+    name: string;
+    systemRole?: boolean;
+    active?: boolean;
+  }>;
   [key: string]: unknown;
 };
 

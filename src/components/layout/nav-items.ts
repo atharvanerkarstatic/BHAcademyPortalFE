@@ -26,6 +26,7 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   permission?: string | string[];
+  requiresSystemRole?: boolean;
 };
 
 export type NavSection = {
@@ -140,7 +141,7 @@ export const navSections: NavSection[] = [
     icon: SquarePlus,
     items: [
       { label: "Admin Users", href: "/admin-users", icon: ArrowRight, permission: "users.read" },
-      { label: "Roles & Permissions", href: "/roles", icon: ArrowRight, permission: "roles.read" },
+      { label: "Roles & Permissions", href: "/roles", icon: ArrowRight, permission: "roles.read", requiresSystemRole: true },
       { label: "Manage Cities", href: "/cities", icon: ArrowRight, permission: ["pincode.read", "system.all"] },
       { label: "Manage Languages", href: "/languages", icon: ArrowRight, permission: "system.all" },
       { label: "Report Scheduler", href: "/report-scheduler", icon: ArrowRight, permission: "system.all" },

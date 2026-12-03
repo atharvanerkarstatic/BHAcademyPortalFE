@@ -176,6 +176,8 @@ export default function EditProfilePage() {
   const previewEmail = savedProfile?.email || "";
   const previewDept = savedProfile?.departmentId || "";
   const previewPic = savedProfile?.profilePic || null;
+  const previewRoles = savedProfile?.roles?.map((r) => r.name).filter(Boolean).join(", ") || "";
+  const previewPincode = savedProfile?.pincode || "";
 
   return (
     <div className="w-full space-y-4 pb-12">
@@ -212,6 +214,11 @@ export default function EditProfilePage() {
                 {previewDept && (
                   <span className="inline-block mt-1 text-[11px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">
                     {previewDept}
+                  </span>
+                )}
+                {previewRoles && (
+                  <span className="inline-block mt-1 ml-1 text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                    {previewRoles}
                   </span>
                 )}
               </div>
@@ -302,6 +309,38 @@ export default function EditProfilePage() {
                       onChange={(e) => setDepartmentId(e.target.value)}
                       placeholder="e.g. IT_ADMIN"
                       className="h-9 text-xs font-mono bg-slate-50"
+                    />
+                  </div>
+                </div>
+
+                {/* Pincode (Read-only) */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                  <Label htmlFor="prof-pincode" className="text-xs font-semibold text-slate-700 sm:text-right">
+                    Pincode
+                  </Label>
+                  <div className="sm:col-span-3">
+                    <Input
+                      id="prof-pincode"
+                      value={previewPincode || "—"}
+                      readOnly
+                      disabled
+                      className="h-9 text-xs font-mono bg-slate-100 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                {/* Role Name (Read-only) */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                  <Label htmlFor="prof-role" className="text-xs font-semibold text-slate-700 sm:text-right">
+                    Role Name
+                  </Label>
+                  <div className="sm:col-span-3">
+                    <Input
+                      id="prof-role"
+                      value={previewRoles || "—"}
+                      readOnly
+                      disabled
+                      className="h-9 text-xs bg-slate-100 text-slate-500 cursor-not-allowed"
                     />
                   </div>
                 </div>
