@@ -46,7 +46,7 @@ export async function getCurrentUserProfile(): Promise<{
 
   try {
     const res = await apiFetch<{ success: boolean; data: UserProfile; message?: string }>(
-      `/v1/users/${encodeURIComponent(user.id)}`
+      "/v1/users/profile"
     );
     return {
       success: true,
