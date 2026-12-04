@@ -47,7 +47,6 @@ export interface ReportPageLayoutProps {
 export function ReportPageLayout({
   title,
   breadcrumbTitle,
-  defaultEmail = "satyam.pattnaik@stetig.in",
   fields = ["language", "course", "dateRange"],
   onGenerate,
   onViewReport,

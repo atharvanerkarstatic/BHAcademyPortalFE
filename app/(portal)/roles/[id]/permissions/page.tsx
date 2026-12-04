@@ -16,6 +16,15 @@ import { getRolePermissionsAction, updateRolePermissionsAction } from "@/feature
 import { getAllDivisionsAction } from "@/features/cities/action";
 import type { RolePermissionsData, PermissionItem, UpdateRolePermissionsPayload } from "@/features/roles/types";
 
+const MANDATORY_PROFILE_PERMISSIONS = new Set([
+  "users.profile.read",
+  "users.profile.update",
+]);
+
+function isMandatoryProfilePermission(p: PermissionItem): boolean {
+  return MANDATORY_PROFILE_PERMISSIONS.has(p.permissionKey);
+}
+
 function getPermissionScopes(p: PermissionItem): string[] {
   const rawScopes =
     typeof p.supportedScopes === "string" && p.supportedScopes.trim().length > 0
@@ -43,7 +52,9 @@ function buildInitialPermissionMaps(data: RolePermissionsData) {
 
   Object.values(data.permissions || {}).forEach((list) => {
     list.forEach((p) => {
-      assignedMap[p.permissionId] = Boolean(p.assigned);
+      assignedMap[p.permissionId] = isMandatoryProfilePermission(p)
+        ? true
+        : Boolean(p.assigned);
       const scopes = getPermissionScopes(p);
       const assignedScope = p.assignedScope?.trim() || "";
       const initialScope =
@@ -228,8 +239,17 @@ export default function RolePermissionsPage() {
     };
   }, [roleId]);
 
+  const isMandatoryPermissionId = (permissionId: number): boolean => {
+    for (const list of Object.values(roleData?.permissions || {})) {
+      const found = list.find((p) => p.permissionId === permissionId);
+      if (found) return isMandatoryProfilePermission(found);
+    }
+    return false;
+  };
+
   const togglePermission = (permissionId: number) => {
     if (!canUpdatePermissions) return;
+    if (isMandatoryPermissionId(permissionId)) return;
     const nextAssigned = !permissionStates[permissionId];
     setPermissionStates((prev) => ({
       ...prev,
@@ -286,7 +306,7 @@ export default function RolePermissionsPage() {
     setPermissionStates((prev) => {
       const next = { ...prev };
       categoryPermissions.forEach((p) => {
-        next[p.permissionId] = assignAll;
+        next[p.permissionId] = isMandatoryProfilePermission(p) ? true : assignAll;
       });
       return next;
     });
@@ -379,11 +399,15 @@ export default function RolePermissionsPage() {
     startSaving(async () => {
       // Build selected permissions array for PUT /api/v1/permissions/roles/:roleId
       const selectedPayload: UpdateRolePermissionsPayload["permissions"] = [];
+      const includedPermIds = new Set<number>();
 
       Object.entries(permissionStates).forEach(([permIdStr, isAssigned]) => {
-        if (isAssigned) {
-          const permId = Number(permIdStr);
-          const perm = findPerm(permId);
+        const permId = Number(permIdStr);
+        const perm = findPerm(permId);
+        const isMandatory = perm ? isMandatoryProfilePermission(perm) : false;
+
+        if (isAssigned || isMandatory) {
+          includedPermIds.add(permId);
           const chosenScope = getChosenScope(perm, permId);
 
           if (isDivisionScope(chosenScope)) {
@@ -399,6 +423,23 @@ export default function RolePermissionsPage() {
             });
           }
         }
+      });
+
+      // Ensure mandatory profile permissions are always included even if missing from permissionStates
+      Object.values(roleData?.permissions || {}).forEach((list) => {
+        list.forEach((perm) => {
+          if (
+            isMandatoryProfilePermission(perm) &&
+            !includedPermIds.has(perm.permissionId)
+          ) {
+            includedPermIds.add(perm.permissionId);
+            const chosenScope = getChosenScope(perm, perm.permissionId);
+            selectedPayload.push({
+              permissionId: perm.permissionId,
+              ...(chosenScope ? { scope: chosenScope } : {}),
+            });
+          }
+        });
       });
 
       const res = await updateRolePermissionsAction(roleId, {
@@ -494,7 +535,17 @@ export default function RolePermissionsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setPermissionStates({})}
+                    onClick={() => {
+                      const next: Record<number, boolean> = {};
+                      Object.values(roleData?.permissions || {}).forEach((list) => {
+                        list.forEach((p) => {
+                          if (isMandatoryProfilePermission(p)) {
+                            next[p.permissionId] = true;
+                          }
+                        });
+                      });
+                      setPermissionStates(next);
+                    }}
                     className="h-8 text-xs"
                   >
                     Deselect All
@@ -547,7 +598,8 @@ export default function RolePermissionsPage() {
                       {/* Permission Rows */}
                       <div className="divide-y divide-slate-100">
                         {perms.map((p) => {
-                          const isAssigned = Boolean(permissionStates[p.permissionId]);
+                          const isMandatory = isMandatoryProfilePermission(p);
+                          const isAssigned = isMandatory || Boolean(permissionStates[p.permissionId]);
                           const inputId = `perm-${p.permissionId}`;
                           const availableScopeOptions = getPermissionScopes(p);
                           const selectedScope =
@@ -584,6 +636,7 @@ export default function RolePermissionsPage() {
                                   <Checkbox
                                     id={inputId}
                                     checked={isAssigned}
+                                    disabled={isMandatory}
                                     onCheckedChange={() => togglePermission(p.permissionId)}
                                     className="h-4 w-4 rounded border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
                                   />

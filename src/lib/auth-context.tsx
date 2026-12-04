@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AUTH_PERMS_COOKIE, AUTH_UPDATED_COOKIE } from "@/lib/auth-cookies";
 import { hasPermission, type AuthUser } from "@/lib/auth-jwt";
 import { getCurrentUserProfile, type UserProfile } from "@/features/profile/action";
@@ -54,6 +54,7 @@ export function AuthProvider({
   initialUser?: AuthUser | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { info: toastInfo } = useToast();
   const [user, setUser] = React.useState<AuthUser | null>(() => initialUser ?? readUserFromCookie());
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -85,6 +86,33 @@ export function AuthProvider({
       console.error("Failed to load user profile in AuthProvider:", err);
     }
   }, []);
+
+  // Block direct URL access to Trainers and Admin Users when isSystemRole is false
+  React.useEffect(() => {
+    if (!profile || !pathname) return;
+
+    const isSystemRole = Boolean(
+      profile.roles?.some(
+        (r) =>
+          r.systemRole === true ||
+          (r as { isSystemRole?: boolean }).isSystemRole === true
+      )
+    );
+
+    if (!isSystemRole) {
+      const isRestrictedRoute =
+        pathname === "/trainers" ||
+        pathname.startsWith("/trainers/") ||
+        pathname === "/admin-users" ||
+        pathname.startsWith("/admin-users/") ||
+        pathname === "/users" ||
+        pathname.startsWith("/users/");
+
+      if (isRestrictedRoute) {
+        router.replace("/access-denied");
+      }
+    }
+  }, [profile, pathname, router]);
 
   // Check for auth_updated cookie to display "Your access has been updated." toast
   React.useEffect(() => {

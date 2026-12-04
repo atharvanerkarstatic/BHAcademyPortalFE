@@ -7,7 +7,6 @@ export default function OnDemandVideosPendingAssessmentsPage() {
   return (
     <ReportPageLayout
       title="On-Demand Videos Pending Assessments"
-      defaultEmail="satyam.pattnaik@stetig.in"
       exportPermission={["on-demand-videos-pending-assessments.export", "reports.export", "reports.read", "audit.read", "system.all"]}
       fields={["language", "course", "dateRange"]}
       onGenerate={async (filters) => {

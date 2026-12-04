@@ -55,7 +55,7 @@ export const navSections: NavSection[] = [
     collapsible: true,
     icon: GraduationCap,
     items: [
-      { label: "Trainers", href: "/trainers", icon: GraduationCap, permission: ["users.read", "ROLE_TRAINER"] },
+      { label: "Trainers", href: "/trainers", icon: GraduationCap, permission: ["users.read", "ROLE_TRAINER"], requiresSystemRole: true },
       { label: "Training Master", href: "/training-master", icon: Calendar, permission: ["training-master.read", "training-master.manage", "training-master.create", "training-master.update"] },
       { label: "Send Assessment Links", href: "/assessments/send", icon: Link2, permission: ["assessments.create", "courses.read"] },
       { label: "Assessment Links", href: "/assessments/links", icon: ClipboardList, permission: ["assessments.read", "courses.read"] },
@@ -140,7 +140,7 @@ export const navSections: NavSection[] = [
     collapsible: true,
     icon: SquarePlus,
     items: [
-      { label: "Admin Users", href: "/admin-users", icon: ArrowRight, permission: "users.read" },
+      { label: "Admin Users", href: "/admin-users", icon: ArrowRight, permission: "users.read", requiresSystemRole: true },
       { label: "Roles & Permissions", href: "/roles", icon: ArrowRight, permission: "roles.read", requiresSystemRole: true },
       { label: "Manage Cities", href: "/cities", icon: ArrowRight, permission: ["pincode.read", "system.all"] },
       { label: "Manage Languages", href: "/languages", icon: ArrowRight, permission: "system.all" },
