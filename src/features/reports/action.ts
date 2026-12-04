@@ -355,7 +355,7 @@ export async function getReportFilterOptionsAction(options?: {
   ]);
 
   return {
-    userEmail: user.email ,
+    userEmail: user?.email ?? "",
     divisions: divisionsRes.success && Array.isArray(divisionsRes.data) ? divisionsRes.data : [],
     regions: regionsRes.success && Array.isArray(regionsRes.data) ? regionsRes.data : [],
     languages:

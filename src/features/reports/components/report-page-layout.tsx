@@ -47,6 +47,7 @@ export interface ReportPageLayoutProps {
 export function ReportPageLayout({
   title,
   breadcrumbTitle,
+  defaultEmail = "",
   fields = ["language", "course", "dateRange"],
   onGenerate,
   onViewReport,
