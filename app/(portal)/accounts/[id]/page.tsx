@@ -324,12 +324,6 @@ export default function AccountDetailPage() {
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1">
-                  <span className="font-semibold text-slate-700">Email:</span>
-                  <span className="col-span-2 text-slate-600 truncate">
-                    {account.emailId || account.email || "—"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1">
                   <span className="font-semibold text-slate-700">Pincode:</span>
                   <span className="col-span-2 font-mono text-slate-600 truncate">
                     {account.pinCode || account.pincode || "—"}

@@ -117,7 +117,7 @@ function DivisionMultiSelect({
   return (
     <div
       ref={containerRef}
-      className={`relative ${open ? "z-50" : ""}`}
+      className={`relative ${open ? "z-[999]" : ""}`}
       onClick={(e) => e.stopPropagation()}
     >
       <button
@@ -135,7 +135,7 @@ function DivisionMultiSelect({
       </button>
 
       {open && !disabled && (
-        <div className="absolute right-0 z-[100] mt-1 max-h-56 w-52 overflow-auto rounded-md border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-black/5">
+        <div className="absolute right-0 z-[999] mt-1 max-h-56 w-52 overflow-auto rounded-md border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-black/5">
           <div className="mb-1 flex items-center justify-between border-b border-slate-100 pb-1 px-1">
             <span className="text-[10px] font-semibold uppercase text-slate-400">
               Divisions
@@ -572,7 +572,7 @@ export default function RolePermissionsPage() {
                   return (
                     <div
                       key={moduleName}
-                      className="rounded-lg border border-slate-200 bg-white shadow-xs"
+                      className="relative overflow-visible rounded-lg border border-slate-200 bg-white shadow-xs focus-within:z-50 hover:z-40"
                     >
                       {/* Module Header */}
                       <div className="flex items-center justify-between bg-slate-100/70 px-4 py-2.5 border-b border-slate-200">
@@ -620,7 +620,9 @@ export default function RolePermissionsPage() {
                                 if (canUpdatePermissions) togglePermission(p.permissionId);
                               }}
                               className={`relative flex items-start gap-3.5 px-4 py-3 transition-colors ${
-                                showDivisionSelector ? "focus-within:z-40 hover:z-30" : ""
+                                availableScopeOptions.length > 0 || showDivisionSelector
+                                  ? "focus-within:z-50 hover:z-30"
+                                  : ""
                               } ${
                                 canUpdatePermissions ? "cursor-pointer hover:bg-slate-50/80" : ""
                               } ${
