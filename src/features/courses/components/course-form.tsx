@@ -332,6 +332,11 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
       return;
     }
 
+    if (!sanitizeTextInput(imageUrl, 500)) {
+      toastError("Please upload a Course Image.");
+      return;
+    }
+
     if (languagesLoading) {
       toastError("Please wait for languages to finish loading.");
       return;
@@ -692,7 +697,7 @@ export function CourseForm({ mode, courseId }: CourseFormProps) {
                   htmlFor="course-image-file"
                   className="text-xs font-semibold text-slate-700 sm:text-right pt-2"
                 >
-                  Course Image
+                  Course Image <span className="text-red-500">*</span>
                 </Label>
                 <div className="sm:col-span-3 space-y-2">
                   <div className="flex items-center gap-3">
