@@ -1,11 +1,22 @@
 export interface TrainingMasterLanguageItem {
   id?: number;
+  parentId?: number;
+  languageId?: number;
+  language?: string;
   languageCode: string;
   trainingTitle?: string;
   trainingDescription?: string;
   traingDescription?: string;
   venueDetails?: string;
   status?: "ACTIVE" | "INACTIVE" | string;
+  tags?: string;
+}
+
+export interface TrainingMasterLanguagePayload {
+  languageId: number;
+  trainingTitle?: string;
+  trainingDescription?: string;
+  venueDetails?: string;
   tags?: string;
 }
 
@@ -20,6 +31,14 @@ export interface TrainingMasterTopic {
 
 export interface TrainingMasterItem {
   id: number;
+  languageId?: number;
+  language?: string;
+  languageCode?: string;
+  trainingTitle?: string;
+  trainingDescription?: string;
+  venueDetails?: string;
+  tags?: string;
+  status?: "ACTIVE" | "INACTIVE" | string;
   trainingDate: string;
   geoLocation?: string;
   imageUrl?: string;
@@ -59,17 +78,11 @@ export interface CreateTrainingMasterPayload {
   geoLocation?: string;
   imageUrl?: string;
   googleMapsLink?: string;
-  pincode: string;
+  pincodeId?: number;
+  pincode?: string;
+  status: "ACTIVE" | "INACTIVE" | string;
   topicId?: number;
-  languages: TrainingMasterLanguageItem[];
+  languages: TrainingMasterLanguagePayload[];
 }
 
-export interface UpdateTrainingMasterPayload {
-  trainingDate: string;
-  geoLocation?: string;
-  imageUrl?: string;
-  googleMapsLink?: string;
-  pincode: string;
-  topicId?: number;
-  languages: TrainingMasterLanguageItem[];
-}
+export type UpdateTrainingMasterPayload = CreateTrainingMasterPayload;

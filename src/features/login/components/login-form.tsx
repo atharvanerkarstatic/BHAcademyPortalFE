@@ -45,7 +45,7 @@ export default function LoginForm({ ip }: { ip: ReactNode }) {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.replace(/\s+/g, "");
     const cleanPassword = password.trim();
 
     if (!cleanEmail) {
@@ -125,7 +125,7 @@ export default function LoginForm({ ip }: { ip: ReactNode }) {
               autoComplete="off"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value.replace(/\s+/g, ""))}
               className="h-11 rounded-l-none bg-slate-50"
             />
           </div>

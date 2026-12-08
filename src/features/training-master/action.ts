@@ -75,7 +75,7 @@ export async function getTrainingMastersAction(params: GetTrainingMastersParams 
       status: number;
       message: string;
       data: TrainingMasterPageResponse;
-    }>(`/v1/training-master?${searchParams.toString()}`);
+    }>(`/v1/training-masters?${searchParams.toString()}`);
 
     return {
       success: true,
@@ -128,7 +128,7 @@ export async function getTrainingMasterByIdAction(id: number | string) {
       status: number;
       message: string;
       data: TrainingMasterItem;
-    }>(`/v1/training-master/${id}`);
+    }>(`/v1/training-masters/${id}`);
 
     return {
       success: true,
@@ -169,7 +169,7 @@ export async function createTrainingMasterAction(payload: CreateTrainingMasterPa
       status: number;
       message: string;
       data: TrainingMasterItem;
-    }>("/v1/training-master", {
+    }>("/v1/training-masters", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -218,7 +218,7 @@ export async function updateTrainingMasterAction(
       status: number;
       message: string;
       data: TrainingMasterItem;
-    }>(`/v1/training-master/${id}`, {
+    }>(`/v1/training-masters/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
@@ -264,7 +264,7 @@ export async function deleteTrainingMasterAction(id: number | string) {
       success: boolean;
       status: number;
       message: string;
-    }>(`/v1/training-master/${id}`, {
+    }>(`/v1/training-masters/${id}`, {
       method: "DELETE",
     });
 

@@ -253,6 +253,7 @@ export default function EditTrainingMasterPage({
       return;
     }
 
+    const resolvedLanguages: UpdateTrainingMasterPayload["languages"] = [];
     for (let i = 0; i < languages.length; i++) {
       const l = languages[i];
       if (!l.languageCode.trim()) {
@@ -263,25 +264,44 @@ export default function EditTrainingMasterPage({
         toastError(`Training Title is required for language ${l.languageCode.toUpperCase()}`);
         return;
       }
+
+      const matchedLang = availableLanguages.find(
+        (al) => al.languageCode?.trim().toLowerCase() === l.languageCode.trim().toLowerCase()
+      );
+      const resolvedLanguageId =
+        typeof l.languageId === "number" && l.languageId > 0
+          ? l.languageId
+          : matchedLang
+          ? Number(matchedLang.languageId)
+          : NaN;
+
+      if (!Number.isFinite(resolvedLanguageId) || resolvedLanguageId <= 0) {
+        toastError(`Unable to resolve language ID for ${l.languageCode.toUpperCase()}.`);
+        return;
+      }
+
+      const desc = (l.trainingDescription || l.traingDescription || "").trim();
+      resolvedLanguages.push({
+        languageId: resolvedLanguageId,
+        trainingTitle: l.trainingTitle.trim(),
+        ...(desc ? { trainingDescription: desc } : {}),
+        ...(l.venueDetails?.trim() ? { venueDetails: l.venueDetails.trim() } : {}),
+        ...(l.tags?.trim() ? { tags: l.tags.trim() } : {}),
+      });
     }
 
     const payload: UpdateTrainingMasterPayload = {
       trainingDate,
-      pincode: pincode.trim(),
+      pincode: cleanPincode,
+      ...(trainingMaster?.pincodeId && cleanPincode === trainingMaster?.pincode
+        ? { pincodeId: trainingMaster.pincodeId }
+        : {}),
       geoLocation: geoLocation.trim() || undefined,
       imageUrl: imageUrl.trim() || undefined,
       googleMapsLink: googleMapsLink.trim() || undefined,
+      status: trainingMaster?.status || languages[0]?.status || "ACTIVE",
       topicId: trainingMaster?.topicId,
-      languages: languages.map((l) => ({
-        id: l.id,
-        languageCode: l.languageCode.trim().toLowerCase(),
-        trainingTitle: l.trainingTitle?.trim(),
-        trainingDescription: (l.trainingDescription || l.traingDescription || "")?.trim() || undefined,
-        traingDescription: (l.trainingDescription || l.traingDescription || "")?.trim() || undefined,
-        venueDetails: l.venueDetails?.trim(),
-        status: l.status || "ACTIVE",
-        tags: l.tags?.trim() || undefined,
-      })),
+      languages: resolvedLanguages,
     };
 
     startTransition(async () => {
