@@ -143,7 +143,7 @@ export const navSections: NavSection[] = [
       { label: "Admin Users", href: "/admin-users", icon: ArrowRight, permission: "users.read", requiresSystemRole: true },
       { label: "Roles & Permissions", href: "/roles", icon: ArrowRight, permission: "roles.read", requiresSystemRole: true },
       { label: "Manage Cities", href: "/cities", icon: ArrowRight, permission: ["pincode.read", "system.all"] },
-      { label: "Manage Languages", href: "/languages", icon: ArrowRight, permission: "system.all" },
+      { label: "Manage Languages", href: "/languages", icon: ArrowRight, permission: "languages.read" },
       { label: "Report Scheduler", href: "/report-scheduler", icon: ArrowRight, permission: "system.all" },
     ],
   },

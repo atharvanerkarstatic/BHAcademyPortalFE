@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { apiFetch, ApiError } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth-server";
+import { hasPermission } from "@/lib/auth-jwt";
 import type {
   ApiResponse,
   CreateLanguagePayload,
@@ -64,6 +66,26 @@ export async function getAllLanguagesAction(
 }
 
 export async function getLanguagesAction(params: GetLanguagesParams = {}) {
+  const user = await getCurrentUser();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  if (!hasPermission(userPerms, "languages.read")) {
+    return {
+      success: false,
+      error: "You do not have permission to view languages.",
+      data: {
+        content: [],
+        page: 1,
+        size: params.size ?? 10,
+        totalElements: 0,
+        totalPages: 0,
+        first: true,
+        last: true,
+        hasNext: false,
+        hasPrevious: false,
+      } as LanguagePageResponse,
+    };
+  }
+
   const page = params.page ?? 1;
   const size = params.size ?? 10;
   const search = params.search?.trim() ?? "";
@@ -113,6 +135,15 @@ export async function getLanguagesAction(params: GetLanguagesParams = {}) {
 }
 
 export async function getLanguageByIdAction(id: string) {
+  const user = await getCurrentUser();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  if (!hasPermission(userPerms, "languages.read")) {
+    return {
+      success: false,
+      error: "You do not have permission to view language details.",
+    };
+  }
+
   try {
     const res = await apiFetch<ApiResponse<LanguageItem>>(`/v1/languages/${encodeURIComponent(id)}`);
     return {
@@ -150,6 +181,15 @@ export async function getLanguageByIdAction(id: string) {
 }
 
 export async function createLanguageAction(payload: CreateLanguagePayload) {
+  const user = await getCurrentUser();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  if (!hasPermission(userPerms, "languages.create")) {
+    return {
+      success: false,
+      error: "You do not have permission to create languages.",
+    };
+  }
+
   try {
     const cleanPayload: CreateLanguagePayload = {
       language: payload.language.trim(),
@@ -186,6 +226,15 @@ export async function createLanguageAction(payload: CreateLanguagePayload) {
 }
 
 export async function updateLanguageAction(id: string, payload: UpdateLanguagePayload) {
+  const user = await getCurrentUser();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  if (!hasPermission(userPerms, "languages.update")) {
+    return {
+      success: false,
+      error: "You do not have permission to update languages.",
+    };
+  }
+
   try {
     const cleanPayload: UpdateLanguagePayload = {
       language: payload.language.trim(),
@@ -225,6 +274,15 @@ export async function updateLanguageAction(id: string, payload: UpdateLanguagePa
 }
 
 export async function deleteLanguageAction(id: string) {
+  const user = await getCurrentUser();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  if (!hasPermission(userPerms, "languages.delete")) {
+    return {
+      success: false,
+      error: "You do not have permission to delete languages.",
+    };
+  }
+
   try {
     const res = await apiFetch<ApiResponse<void>>(`/v1/languages/${encodeURIComponent(id)}`, {
       method: "DELETE",

@@ -143,8 +143,9 @@ export const ROUTE_PERMISSIONS: RoutePermissionRule[] = [
   { pattern: /^\/cities(\/.*)?$/, permission: ["pincode.read", "system.all"], href: "/cities" },
 
   // Languages & Masters
-  { pattern: /^\/languages\/new(\/.*)?$/, permission: "system.all", href: "/languages" },
-  { pattern: /^\/languages(\/.*)?$/, permission: "system.all", href: "/languages" },
+  { pattern: /^\/languages\/new(\/.*)?$/, permission: "languages.create", href: "/languages" },
+  { pattern: /^\/languages\/[^/]+\/edit(\/.*)?$/, permission: "languages.update", href: "/languages" },
+  { pattern: /^\/languages(\/.*)?$/, permission: "languages.read", href: "/languages" },
 
   // Report Scheduler
   { pattern: /^\/report-scheduler(\/.*)?$/, permission: "system.all", href: "/report-scheduler" },

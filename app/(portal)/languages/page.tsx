@@ -21,11 +21,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/toast";
+import { useAuth } from "@/lib/auth-context";
 import { getLanguagesAction, deleteLanguageAction } from "@/features/languages/action";
 import type { LanguageItem, LanguagePageResponse } from "@/features/languages/types";
 
 export default function LanguagesPage() {
   const { success, error: toastError } = useToast();
+  const { hasPermission } = useAuth();
+  const canCreate = hasPermission("languages.create");
+  const canUpdate = hasPermission("languages.update");
   const pathname = usePathname();
   const [search, setSearch] = useState("");
 
@@ -161,38 +165,42 @@ export default function LanguagesPage() {
         cell: (r) => <StatusText active={r.isActive} />,
         className: "w-24",
       },
-      {
-        header: "Actions",
-        cell: (r) => (
-          <div className="flex items-center gap-1.5 justify-end">
-            <Button
-              asChild
-              variant="ghost"
-              size="icon-sm"
-              className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
-              title="Edit Language"
-            >
-              <Link href={`/languages/${r.languageId}/edit`}>
-                <Pencil className="h-4 w-4" />
-              </Link>
-            </Button>
+      ...(canUpdate
+        ? [
+            {
+              header: "Actions",
+              cell: (r: LanguageItem) => (
+                <div className="flex items-center gap-1.5 justify-end">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                    title="Edit Language"
+                  >
+                    <Link href={`/languages/${r.languageId}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                    </Link>
+                  </Button>
 
-            {/* <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setLanguageToDelete(r)}
-              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-              title="Delete Language"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button> */}
-          </div>
-        ),
-        className: "w-24 text-right",
-      },
+                  {/* <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setLanguageToDelete(r)}
+                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    title="Delete Language"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button> */}
+                </div>
+              ),
+              className: "w-24 text-right",
+            } satisfies Column<LanguageItem>,
+          ]
+        : []),
     ];
-  }, []);
+  }, [canUpdate]);
 
   return (
     <>
@@ -238,12 +246,14 @@ export default function LanguagesPage() {
             </Button>
 
             {/* Add Language button */}
-            <Button asChild size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
-              <Link href="/languages/new">
-                <Plus className="h-4 w-4" />
-                Add Language
-              </Link>
-            </Button>
+            {canCreate && (
+              <Button asChild size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
+                <Link href="/languages/new">
+                  <Plus className="h-4 w-4" />
+                  Add Language
+                </Link>
+              </Button>
+            )}
           </div>
         }
         pagination={{
