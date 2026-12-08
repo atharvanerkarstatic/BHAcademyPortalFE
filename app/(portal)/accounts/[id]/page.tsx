@@ -397,12 +397,14 @@ export default function AccountDetailPage() {
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    const csvContent = `ID,Name,Mobile,BP Number,State,District,City,Status\n"${account.id}","${account.name}","${account.mobile || ""}","${account.bhBp || ""}","${account.state || ""}","${account.district || ""}","${account.city || ""}","${account.status || "Active"}"\n`;
+                    const exportId = account.id || account.bhBp || "";
+                    const exportStatus = isAccountActive ? "Active" : "Inactive";
+                    const csvContent = `ID,Name,Mobile,BP Number,State,District,City,Status\n"${exportId}","${account.name || ""}","${account.mobile || ""}","${account.bhBp || ""}","${account.state || ""}","${account.district || ""}","${account.city || ""}","${exportStatus}"\n`;
                     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = `account_${account.id}_details.csv`;
+                    a.download = `account_${exportId || "details"}_details.csv`;
                     a.click();
                     URL.revokeObjectURL(url);
                     success("Account details downloaded");

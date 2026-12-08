@@ -103,9 +103,29 @@ export async function getAccountByIdAction(idOrBhBp: string) {
     // Try /v1/account/{id} first
     const res = await apiFetch<ApiResponse<AccountItem>>(`/v1/account/${encodeURIComponent(idOrBhBp)}`);
     if (res && res.data) {
+      let accountData = res.data;
+      try {
+        const listRes = await getAccountsAction({ page: 1, size: 50, search: idOrBhBp });
+        const listMatch = listRes.data?.content?.find(
+          (a) =>
+            String(a.id) === String(idOrBhBp) ||
+            String(a.bhBp) === String(idOrBhBp) ||
+            (accountData.bhBp && String(a.bhBp) === String(accountData.bhBp))
+        );
+        if (listMatch) {
+          accountData = {
+            ...accountData,
+            district: listMatch.district ?? accountData.district,
+            region: listMatch.region ?? accountData.region,
+          };
+        }
+      } catch {
+        // Ignore list lookup error and use direct response
+      }
+
       return {
         success: true,
-        data: res.data,
+        data: accountData,
         message: res.message,
       };
     }
