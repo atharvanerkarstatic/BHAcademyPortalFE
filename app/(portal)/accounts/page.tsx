@@ -285,7 +285,7 @@ export default function AccountsPage() {
   const columns: Column<AccountItem>[] = useMemo(() => {
     const cols: Column<AccountItem>[] = [
       {
-        header: "#",
+        header: "Sr. No.",
         cell: (r: AccountItem, index?: number) => (
           <span className="font-mono text-xs text-slate-500">
             {(page - 1) * pageSize + (index ?? 0) + 1}
