@@ -22,14 +22,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth-context";
+import { hasPermission } from "@/lib/auth-jwt";
 import { getLanguagesAction, deleteLanguageAction } from "@/features/languages/action";
 import type { LanguageItem, LanguagePageResponse } from "@/features/languages/types";
 
 export default function LanguagesPage() {
   const { success, error: toastError } = useToast();
-  const { hasPermission } = useAuth();
-  const canCreate = hasPermission("languages.create");
-  const canUpdate = hasPermission("languages.update");
+  const { user } = useAuth();
+  const userPerms = user ? [...user.roles, ...user.permissions] : [];
+  const canCreate = hasPermission(userPerms, "languages.create");
+  const canUpdate = hasPermission(userPerms, "languages.update");
   const pathname = usePathname();
   const [search, setSearch] = useState("");
 
