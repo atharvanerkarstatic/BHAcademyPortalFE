@@ -96,8 +96,13 @@ export default function NewCityPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!pinCode.trim()) {
+    const cleanPinCode = pinCode.trim();
+    if (!cleanPinCode) {
       toastError("Pincode is required.");
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanPinCode)) {
+      toastError("Pincode must be a 6-digit number.");
       return;
     }
     if (!city.trim()) {
@@ -178,7 +183,10 @@ export default function NewCityPage() {
                 <Input
                   id="pinCode"
                   value={pinCode}
-                  onChange={(e) => setPinCode(e.target.value)}
+                  onChange={(e) => setPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
                   placeholder="e.g. 411001"
                   className="font-mono text-xs"
                   required
