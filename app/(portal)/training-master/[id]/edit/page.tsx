@@ -429,7 +429,7 @@ export default function EditTrainingMasterPage({
                     readOnly
                     disabled
                     placeholder={isFetchingCity ? "Fetching city..." : "Auto-filled from pincode"}
-                    className="h-9 text-xs bg-slate-100 text-slate-600 cursor-not-allowed"
+                    className="h-9 text-xs bg-slate-100 text-slate-900 opacity-100 disabled:opacity-100 cursor-not-allowed"
                   />
                 </div>
               </div>
