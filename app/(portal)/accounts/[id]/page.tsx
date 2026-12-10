@@ -543,24 +543,6 @@ export default function AccountDetailPage() {
                     </div>
                   </div>
 
-                  {/* Email ID (Read-only) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
-                    <Label htmlFor="edit-email" className="text-xs font-semibold text-slate-700 sm:text-right">
-                      Email ID
-                    </Label>
-                    <div className="sm:col-span-3">
-                      <Input
-                        id="edit-email"
-                        type="email"
-                        value={emailId}
-                        readOnly
-                        disabled
-                        placeholder="e.g. rahul.sharma@example.com"
-                        className="h-9 text-xs bg-slate-100 text-slate-500 cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
-
                   {/* Pincode */}
                   <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
                     <Label htmlFor="edit-pincode" className="text-xs font-semibold text-slate-700 sm:text-right">

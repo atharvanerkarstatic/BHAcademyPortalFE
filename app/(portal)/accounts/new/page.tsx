@@ -102,17 +102,6 @@ export default function NewAccountPage() {
       return;
     }
 
-    const cleanEmail = sanitizeTextInput(emailId, 255);
-    if (!cleanEmail) {
-      toastError("Email ID is required.");
-      return;
-    }
-
-    if (!isValidEmail(cleanEmail)) {
-      toastError("Please enter a valid email address.");
-      return;
-    }
-
     const cleanPincode = sanitizeTextInput(pincode, 6);
     if (!cleanPincode) {
       toastError("Pincode is required.");
@@ -146,7 +135,6 @@ export default function NewAccountPage() {
       const payload: Record<string, unknown> = {
         name: cleanName,
         mobileNumber: cleanMobile,
-        emailId: cleanEmail,
         image: imageUrl,
         pincode: cleanPincode,
       };
@@ -233,25 +221,6 @@ export default function NewAccountPage() {
                   onChange={(e) => setMobileNumber(sanitizeMobileNumber(e.target.value))}
                   placeholder="10-digit mobile number"
                   className="h-9 text-xs font-mono"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Email ID */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
-              <Label htmlFor="acc-email" className="text-xs font-semibold text-slate-700 sm:text-right">
-                Email ID <span className="text-rose-500">*</span>
-              </Label>
-              <div className="sm:col-span-3">
-                <Input
-                  id="acc-email"
-                  type="email"
-                  value={emailId}
-                  onChange={(e) => setEmailId(e.target.value)}
-                  placeholder="e.g. rahul.sharma@example.com"
-                  maxLength={255}
-                  className="h-9 text-xs"
                   required
                 />
               </div>
