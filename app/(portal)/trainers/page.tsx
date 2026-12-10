@@ -341,18 +341,6 @@ export default function TrainersPage() {
                 </Link>
               </Button>
             )}
-
-            {canDelete && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                onClick={() => setTrainerToDelete(r)}
-                title="Delete Trainer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
           </div>
         ),
         className: "w-24 text-right",

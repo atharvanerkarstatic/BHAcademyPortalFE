@@ -438,18 +438,6 @@ function CoursesView() {
               </Button>
             )}
 
-            {canDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setCourseToDelete(r)}
-                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                title="Delete Course"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
           </div>
         ),
         className: "w-24 text-right",
