@@ -11,8 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
-import { getCoursesAction } from "@/features/courses/action";
-import type { CourseItem } from "@/features/courses/types";
+import { getReportFilterOptionsAction } from "@/features/reports/action";
 import {
   createScheduledReportAction,
   getScheduledReportFilterOptionsAction,
@@ -40,7 +39,12 @@ const selectClassName =
   "flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-xs shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function ReportSchedulerPage() {
+  const [mounted, setMounted] = useState(false);
   const { success, error: toastError } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [isPending, startTransition] = useTransition();
   const [isSubmitting, startSubmitTransition] = useTransition();
 
@@ -52,7 +56,8 @@ export default function ReportSchedulerPage() {
     trainers: [],
     languages: [],
   });
-  const [courses, setCourses] = useState<CourseItem[]>([]);
+  const [courses, setCourses] = useState<{ id: string; name: string }[]>([]);
+  const [reportLanguages, setReportLanguages] = useState<{ id: string; name: string }[]>([]);
   const [loadingRegions, setLoadingRegions] = useState(false);
 
   // Form state
@@ -102,16 +107,19 @@ export default function ReportSchedulerPage() {
   // Initial load: filter options, courses, and scheduled reports
   useEffect(() => {
     (async () => {
-      const [optsRes, coursesRes] = await Promise.all([
+      const [optsRes, reportOptsRes] = await Promise.all([
         getScheduledReportFilterOptionsAction(),
-        getCoursesAction({ page: 1, size: 100 }),
+        getReportFilterOptionsAction({ fields: ["language", "course"] }),
       ]);
 
       if (optsRes.success && optsRes.data) {
         setFilterOptions(optsRes.data);
       }
-      if (coursesRes.success && coursesRes.data?.content) {
-        setCourses(coursesRes.data.content);
+      if (reportOptsRes.languages) {
+        setReportLanguages(reportOptsRes.languages);
+      }
+      if (reportOptsRes.courses) {
+        setCourses(reportOptsRes.courses);
       }
     })();
 
@@ -232,6 +240,10 @@ export default function ReportSchedulerPage() {
     ],
     []
   );
+
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <div className="space-y-6">
@@ -364,9 +376,9 @@ export default function ReportSchedulerPage() {
                   className={selectClassName}
                 >
                   <option value="ALL">All Languages</option>
-                  {filterOptions.languages.map((lang) => (
+                  {reportLanguages.map((lang) => (
                     <option key={lang.id} value={String(lang.id)}>
-                      {lang.language}
+                      {lang.name}
                     </option>
                   ))}
                 </select>
@@ -388,7 +400,7 @@ export default function ReportSchedulerPage() {
                   <option value="ALL">All Courses</option>
                   {courses.map((c) => (
                     <option key={c.id} value={String(c.id)}>
-                      {c.title}
+                      {c.name}
                     </option>
                   ))}
                 </select>
