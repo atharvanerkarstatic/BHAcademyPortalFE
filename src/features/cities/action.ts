@@ -218,6 +218,33 @@ export async function deleteCityAction(id: number | string): Promise<{
   }
 }
 
+export async function getCityByPincodeAction(pincode: string) {
+  const cleanPincode = pincode.trim();
+  if (!cleanPincode) {
+    return {
+      success: false,
+      error: "Pincode is required.",
+    };
+  }
+
+  try {
+    const res = await apiFetch<ApiResponse<CityItem>>(
+      `/v1/city/pincode/${encodeURIComponent(cleanPincode)}`
+    );
+    return {
+      success: true,
+      data: res.data,
+      message: res.message,
+    };
+  } catch (error) {
+    console.error(`Failed to fetch city by pincode ${cleanPincode}:`, error);
+    return {
+      success: false,
+      error: error instanceof ApiError ? error.message : "Failed to fetch city for pincode.",
+    };
+  }
+}
+
 async function resolveDivisionPermissionParam(
   permission?: string | string[]
 ): Promise<string | undefined> {

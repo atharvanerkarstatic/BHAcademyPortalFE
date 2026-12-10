@@ -18,6 +18,7 @@ import type { LanguageItem } from "@/features/languages/types";
 import { uploadMediaAction } from "@/features/accounts/action";
 import { validateImageFile } from "@/lib/validations";
 import { createTrainingMasterAction } from "@/features/training-master/action";
+import { getCityByPincodeAction } from "@/features/cities/action";
 import type {
   CreateTrainingMasterPayload,
   TrainingMasterLanguageItem,
@@ -46,6 +47,7 @@ export default function NewTrainingMasterPage() {
   const [formKey, setFormKey] = useState(0);
   const [trainingDate, setTrainingDate] = useState("");
   const [pincode, setPincode] = useState("");
+  const [isFetchingCity, setIsFetchingCity] = useState(false);
   const [geoLocation, setGeoLocation] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -346,9 +348,25 @@ export default function NewTrainingMasterPage() {
                   type="text"
                   inputMode="numeric"
                   value={pincode}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const val = e.target.value.replace(/\D/g, "").slice(0, 6);
                     setPincode(val);
+                    if (val.length === 6) {
+                      setIsFetchingCity(true);
+                      try {
+                        const res = await getCityByPincodeAction(val);
+                        if (res.success && res.data?.city) {
+                          setGeoLocation(res.data.city);
+                        } else {
+                          setGeoLocation("");
+                          toastError(res.error || "City not found for this pincode.");
+                        }
+                      } finally {
+                        setIsFetchingCity(false);
+                      }
+                    } else {
+                      setGeoLocation("");
+                    }
                   }}
                   placeholder="e.g. 411001"
                   maxLength={6}
@@ -367,9 +385,10 @@ export default function NewTrainingMasterPage() {
                 <Input
                   id="geoLocation"
                   value={geoLocation}
-                  onChange={(e) => setGeoLocation(e.target.value)}
-                  placeholder="e.g. Pune, Maharashtra"
-                  className="h-9 text-xs"
+                  readOnly
+                  disabled
+                  placeholder={isFetchingCity ? "Fetching city..." : "Auto-filled from pincode"}
+                  className="h-9 text-xs bg-slate-100 text-slate-600 cursor-not-allowed"
                 />
               </div>
             </div>

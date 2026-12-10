@@ -1529,18 +1529,6 @@ export default function CourseDetailPage() {
                   </Button>
                 )}
 
-                {canDelete && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDeleteModalOpen(true)}
-                    className="w-full justify-center gap-1.5 text-xs font-medium text-rose-600 border-rose-300 hover:bg-rose-50 h-8"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </Button>
-                )}
-
                 <Button
                   type="button"
                   variant="outline"

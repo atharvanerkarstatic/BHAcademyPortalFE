@@ -1,3 +1,11 @@
+export type CityTranslationItem = {
+  languageId: number;
+  city?: string;
+  state?: string;
+  division?: string;
+  region?: string;
+};
+
 export type CityItem = {
   id: number;
   pinCode: string;
@@ -5,6 +13,8 @@ export type CityItem = {
   region: string | null;
   city: string;
   state: string;
+  languageId?: number;
+  translations?: CityTranslationItem[];
   // Multilingual city names
   cityAs?: string | null;
   cityBn?: string | null;
@@ -36,6 +46,8 @@ export type SaveCityPayload = {
   region?: string;
   city: string;
   state: string;
+  languageId?: number;
+  translations?: CityTranslationItem[];
   cityBn?: string;
   cityHi?: string;
   cityKn?: string;
