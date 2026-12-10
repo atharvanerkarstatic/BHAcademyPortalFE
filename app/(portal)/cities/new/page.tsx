@@ -15,10 +15,6 @@ import { createCityAction } from "@/features/cities/action";
 import type { CityTranslationItem, SaveCityPayload } from "@/features/cities/types";
 import { getAllLanguagesAction } from "@/features/languages/action";
 import type { LanguageItem } from "@/features/languages/types";
-import {
-  getRegionsByDivisionAction,
-  getReportFilterOptionsAction,
-} from "@/features/reports/action";
 
 type TranslationFields = {
   city: string;
@@ -39,10 +35,6 @@ export default function AddCityPage() {
   const [division, setDivision] = useState("");
   const [region, setRegion] = useState("");
 
-  const [divisions, setDivisions] = useState<string[]>([]);
-  const [regions, setRegions] = useState<string[]>([]);
-  const [loadingRegions, setLoadingRegions] = useState(false);
-
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [languagesLoading, setLanguagesLoading] = useState(true);
   const [translations, setTranslations] = useState<Record<string, TranslationFields>>({});
@@ -51,41 +43,15 @@ export default function AddCityPage() {
     (async () => {
       setLanguagesLoading(true);
       try {
-        const [langRes, filterRes] = await Promise.all([
-          getAllLanguagesAction({ isActive: true }),
-          getReportFilterOptionsAction({ fields: ["division", "region"] }),
-        ]);
+        const langRes = await getAllLanguagesAction({ isActive: true });
         if (langRes.success && langRes.data) {
           setLanguages(langRes.data);
-        }
-        if (filterRes.divisions) {
-          setDivisions(filterRes.divisions);
         }
       } finally {
         setLanguagesLoading(false);
       }
     })();
   }, []);
-
-  const handleDivisionChange = async (nextDivision: string) => {
-    setDivision(nextDivision);
-    setRegion("");
-    if (!nextDivision) {
-      setRegions([]);
-      return;
-    }
-    setLoadingRegions(true);
-    try {
-      const res = await getRegionsByDivisionAction(nextDivision);
-      if (res.success && res.data) {
-        setRegions(res.data);
-      } else {
-        setRegions([]);
-      }
-    } finally {
-      setLoadingRegions(false);
-    }
-  };
 
   const englishLanguage = useMemo(
     () =>
@@ -124,7 +90,6 @@ export default function AddCityPage() {
     setState("");
     setDivision("");
     setRegion("");
-    setRegions([]);
     setTranslations({});
   };
 
@@ -269,19 +234,13 @@ export default function AddCityPage() {
                 Division
               </Label>
               <div className="sm:col-span-3">
-                <select
+                <Input
                   id="division"
                   value={division}
-                  onChange={(e) => handleDivisionChange(e.target.value)}
-                  className={selectClassName}
-                >
-                  <option value="">Select Division</option>
-                  {divisions.map((div) => (
-                    <option key={div} value={div}>
-                      {div}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(e) => setDivision(e.target.value)}
+                  placeholder="e.g. Mumbai"
+                  className="h-9 text-xs"
+                />
               </div>
             </div>
 
@@ -291,26 +250,13 @@ export default function AddCityPage() {
                 Region
               </Label>
               <div className="sm:col-span-3">
-                <select
+                <Input
                   id="region"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  disabled={!division || loadingRegions}
-                  className={selectClassName}
-                >
-                  <option value="">
-                    {loadingRegions
-                      ? "Loading regions..."
-                      : !division
-                        ? "Select Division first"
-                        : "Select Region"}
-                  </option>
-                  {regions.map((reg) => (
-                    <option key={reg} value={reg}>
-                      {reg}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="e.g. West"
+                  className="h-9 text-xs"
+                />
               </div>
             </div>
 
