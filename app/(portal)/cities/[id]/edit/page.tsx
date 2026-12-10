@@ -84,26 +84,6 @@ export default function EditCityPage() {
     })();
   }, [id, toastError]);
 
-  const handleDivisionChange = async (nextDivision: string) => {
-    setDivision(nextDivision);
-    setRegion("");
-    if (!nextDivision) {
-      setRegions([]);
-      return;
-    }
-    setLoadingRegions(true);
-    try {
-      const res = await getRegionsByDivisionAction(nextDivision);
-      if (res.success && res.data) {
-        setRegions(res.data);
-      } else {
-        setRegions([]);
-      }
-    } finally {
-      setLoadingRegions(false);
-    }
-  };
-
   const englishLanguage = useMemo(
     () =>
       languages.find(
