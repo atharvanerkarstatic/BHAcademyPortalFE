@@ -37,7 +37,7 @@ export default function EditCityPage() {
   const [region, setRegion] = useState("");
 
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
-  const [translations, setTranslations] = useState<Record<number, TranslationFields>>({});
+  const [translations, setTranslations] = useState<Record<string, TranslationFields>>({});
 
   useEffect(() => {
     if (!id) return;
@@ -63,10 +63,10 @@ export default function EditCityPage() {
           setRegion(data.region || "");
 
           if (Array.isArray(data.translations)) {
-            const mapped: Record<number, TranslationFields> = {};
+            const mapped: Record<string, TranslationFields> = {};
             for (const t of data.translations) {
               if (t.languageId) {
-                mapped[t.languageId] = {
+                mapped[String(t.languageId)] = {
                   city: t.city || "",
                   state: t.state || "",
                   division: t.division || "",
@@ -102,17 +102,18 @@ export default function EditCityPage() {
   );
 
   const updateTranslation = (
-    languageId: number,
+    languageId: string | number,
     field: keyof TranslationFields,
     value: string
   ) => {
+    const key = String(languageId);
     setTranslations((prev) => ({
       ...prev,
-      [languageId]: {
-        city: prev[languageId]?.city ?? "",
-        state: prev[languageId]?.state ?? "",
-        division: prev[languageId]?.division ?? "",
-        region: prev[languageId]?.region ?? "",
+      [key]: {
+        city: prev[key]?.city ?? "",
+        state: prev[key]?.state ?? "",
+        division: prev[key]?.division ?? "",
+        region: prev[key]?.region ?? "",
         [field]: value,
       },
     }));
@@ -141,7 +142,7 @@ export default function EditCityPage() {
 
     const translationPayload: CityTranslationItem[] = otherLanguages
       .map((lang) => {
-        const entry = translations[lang.languageId];
+        const entry = translations[String(lang.languageId)];
         if (!entry) return null;
         const c = entry.city.trim();
         const s = entry.state.trim();
@@ -149,7 +150,7 @@ export default function EditCityPage() {
         const r = entry.region.trim();
         if (!c && !s && !d && !r) return null;
         return {
-          languageId: lang.languageId,
+          languageId: Number(lang.languageId),
           ...(c ? { city: c } : {}),
           ...(s ? { state: s } : {}),
           ...(d ? { division: d } : {}),
@@ -164,7 +165,7 @@ export default function EditCityPage() {
       state: state.trim(),
       division: division.trim() || undefined,
       region: region.trim() || undefined,
-      languageId: englishLanguage?.languageId ?? 13,
+      languageId: Number(englishLanguage?.languageId ?? 13),
       translations: translationPayload,
     };
 
@@ -196,14 +197,6 @@ export default function EditCityPage() {
           { label: "Manage Cities", href: "/cities" },
           { label: "Edit City" },
         ]}
-        action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/cities">
-              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-              Back to Cities
-            </Link>
-          </Button>
-        }
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -308,7 +301,7 @@ export default function EditCityPage() {
               <p className="text-xs text-slate-500">No additional active languages configured.</p>
             ) : (
               otherLanguages.map((lang) => {
-                const entry = translations[lang.languageId] ?? {
+                const entry = translations[String(lang.languageId)] ?? {
                   city: "",
                   state: "",
                   division: "",

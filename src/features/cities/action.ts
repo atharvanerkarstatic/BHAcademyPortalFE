@@ -228,9 +228,12 @@ export async function getCityByPincodeAction(pincode: string) {
   }
 
   try {
-    const res = await apiFetch<ApiResponse<CityItem>>(
-      `/v1/city/pincode/${encodeURIComponent(cleanPincode)}`
-    );
+    const res = await apiFetch<{
+      success: boolean;
+      status: number;
+      message: string;
+      data: CityItem;
+    }>(`/v1/city/pincode/${encodeURIComponent(cleanPincode)}`);
     return {
       success: true,
       data: res.data,

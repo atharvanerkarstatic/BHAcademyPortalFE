@@ -36,7 +36,7 @@ export default function AddCityPage() {
 
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [languagesLoading, setLanguagesLoading] = useState(true);
-  const [translations, setTranslations] = useState<Record<number, TranslationFields>>({});
+  const [translations, setTranslations] = useState<Record<string, TranslationFields>>({});
 
   useEffect(() => {
     (async () => {
@@ -69,17 +69,18 @@ export default function AddCityPage() {
   );
 
   const updateTranslation = (
-    languageId: number,
+    languageId: string | number,
     field: keyof TranslationFields,
     value: string
   ) => {
+    const key = String(languageId);
     setTranslations((prev) => ({
       ...prev,
-      [languageId]: {
-        city: prev[languageId]?.city ?? "",
-        state: prev[languageId]?.state ?? "",
-        division: prev[languageId]?.division ?? "",
-        region: prev[languageId]?.region ?? "",
+      [key]: {
+        city: prev[key]?.city ?? "",
+        state: prev[key]?.state ?? "",
+        division: prev[key]?.division ?? "",
+        region: prev[key]?.region ?? "",
         [field]: value,
       },
     }));
@@ -117,7 +118,7 @@ export default function AddCityPage() {
 
     const translationPayload: CityTranslationItem[] = otherLanguages
       .map((lang) => {
-        const entry = translations[lang.languageId];
+        const entry = translations[String(lang.languageId)];
         if (!entry) return null;
         const c = entry.city.trim();
         const s = entry.state.trim();
@@ -125,7 +126,7 @@ export default function AddCityPage() {
         const r = entry.region.trim();
         if (!c && !s && !d && !r) return null;
         return {
-          languageId: lang.languageId,
+          languageId: Number(lang.languageId),
           ...(c ? { city: c } : {}),
           ...(s ? { state: s } : {}),
           ...(d ? { division: d } : {}),
@@ -140,7 +141,7 @@ export default function AddCityPage() {
       state: state.trim(),
       division: division.trim() || undefined,
       region: region.trim() || undefined,
-      languageId: englishLanguage?.languageId ?? 13,
+      languageId: Number(englishLanguage?.languageId ?? 13),
       translations: translationPayload,
     };
 
@@ -164,14 +165,6 @@ export default function AddCityPage() {
           { label: "Manage Cities", href: "/cities" },
           { label: "Add City" },
         ]}
-        action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/cities">
-              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-              Back to Cities
-            </Link>
-          </Button>
-        }
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -281,7 +274,7 @@ export default function AddCityPage() {
               <p className="text-xs text-slate-500">No additional active languages configured.</p>
             ) : (
               otherLanguages.map((lang) => {
-                const entry = translations[lang.languageId] ?? {
+                const entry = translations[String(lang.languageId)] ?? {
                   city: "",
                   state: "",
                   division: "",
