@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, MapPin, Languages } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
@@ -15,13 +15,18 @@ import { createCityAction } from "@/features/cities/action";
 import type { CityTranslationItem, SaveCityPayload } from "@/features/cities/types";
 import { getAllLanguagesAction } from "@/features/languages/action";
 import type { LanguageItem } from "@/features/languages/types";
+import {
+  getRegionsByDivisionAction,
+  getReportFilterOptionsAction,
+} from "@/features/reports/action";
 
 type TranslationFields = {
   city: string;
   state: string;
-  division: string;
-  region: string;
 };
+
+const selectClassName =
+  "h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function AddCityPage() {
   const router = useRouter();
@@ -34,6 +39,10 @@ export default function AddCityPage() {
   const [division, setDivision] = useState("");
   const [region, setRegion] = useState("");
 
+  const [divisions, setDivisions] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
+  const [loadingRegions, setLoadingRegions] = useState(false);
+
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [languagesLoading, setLanguagesLoading] = useState(true);
   const [translations, setTranslations] = useState<Record<string, TranslationFields>>({});
@@ -42,15 +51,41 @@ export default function AddCityPage() {
     (async () => {
       setLanguagesLoading(true);
       try {
-        const res = await getAllLanguagesAction({ isActive: true });
-        if (res.success && res.data) {
-          setLanguages(res.data);
+        const [langRes, filterRes] = await Promise.all([
+          getAllLanguagesAction({ isActive: true }),
+          getReportFilterOptionsAction({ fields: ["division", "region"] }),
+        ]);
+        if (langRes.success && langRes.data) {
+          setLanguages(langRes.data);
+        }
+        if (filterRes.divisions) {
+          setDivisions(filterRes.divisions);
         }
       } finally {
         setLanguagesLoading(false);
       }
     })();
   }, []);
+
+  const handleDivisionChange = async (nextDivision: string) => {
+    setDivision(nextDivision);
+    setRegion("");
+    if (!nextDivision) {
+      setRegions([]);
+      return;
+    }
+    setLoadingRegions(true);
+    try {
+      const res = await getRegionsByDivisionAction(nextDivision);
+      if (res.success && res.data) {
+        setRegions(res.data);
+      } else {
+        setRegions([]);
+      }
+    } finally {
+      setLoadingRegions(false);
+    }
+  };
 
   const englishLanguage = useMemo(
     () =>
@@ -63,8 +98,7 @@ export default function AddCityPage() {
   );
 
   const otherLanguages = useMemo(
-    () =>
-      languages.filter((l) => l.languageId !== englishLanguage?.languageId),
+    () => languages.filter((l) => l.languageId !== englishLanguage?.languageId),
     [languages, englishLanguage]
   );
 
@@ -79,8 +113,6 @@ export default function AddCityPage() {
       [key]: {
         city: prev[key]?.city ?? "",
         state: prev[key]?.state ?? "",
-        division: prev[key]?.division ?? "",
-        region: prev[key]?.region ?? "",
         [field]: value,
       },
     }));
@@ -92,6 +124,7 @@ export default function AddCityPage() {
     setState("");
     setDivision("");
     setRegion("");
+    setRegions([]);
     setTranslations({});
   };
 
@@ -122,15 +155,11 @@ export default function AddCityPage() {
         if (!entry) return null;
         const c = entry.city.trim();
         const s = entry.state.trim();
-        const d = entry.division.trim();
-        const r = entry.region.trim();
-        if (!c && !s && !d && !r) return null;
+        if (!c && !s) return null;
         return {
           languageId: Number(lang.languageId),
           ...(c ? { city: c } : {}),
           ...(s ? { state: s } : {}),
-          ...(d ? { division: d } : {}),
-          ...(r ? { region: r } : {}),
         };
       })
       .filter((item): item is CityTranslationItem => item !== null);
@@ -167,23 +196,25 @@ export default function AddCityPage() {
         ]}
       />
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <Card className="border-slate-200 shadow-xs">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-blue-600" />
-              <CardTitle className="text-base">Primary City &amp; Pincode Details</CardTitle>
-            </div>
-            <CardDescription className="text-xs">
-              Configure city name, pincode, state, division, and region.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="pinCode" className="text-xs font-semibold text-slate-700">
-                  Pincode <span className="text-red-500">*</span>
-                </Label>
+      <Card className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <CardHeader className="border-b px-6 py-4 bg-white flex flex-row items-center justify-between">
+          <CardTitle className="text-base font-bold text-slate-900">City Details</CardTitle>
+          <Button variant="outline" size="sm" asChild className="h-8 text-xs">
+            <Link href="/cities">
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+              Back
+            </Link>
+          </Button>
+        </CardHeader>
+
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-5">
+            {/* Pincode */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+              <Label htmlFor="pinCode" className="text-xs font-semibold text-slate-700 sm:text-right">
+                Pincode <span className="text-rose-500">*</span>
+              </Label>
+              <div className="sm:col-span-3">
                 <Input
                   id="pinCode"
                   value={pinCode}
@@ -192,166 +223,174 @@ export default function AddCityPage() {
                   pattern="\d{6}"
                   maxLength={6}
                   placeholder="e.g. 400001"
-                  className="font-mono text-xs"
+                  className="h-9 font-mono text-xs"
                   required
                 />
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="city" className="text-xs font-semibold text-slate-700">
-                  City Name <span className="text-red-500">*</span>
-                </Label>
+            {/* City Name */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+              <Label htmlFor="city" className="text-xs font-semibold text-slate-700 sm:text-right">
+                City Name <span className="text-rose-500">*</span>
+              </Label>
+              <div className="sm:col-span-3">
                 <Input
                   id="city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Mumbai"
-                  className="text-xs"
+                  className="h-9 text-xs"
                   required
                 />
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="state" className="text-xs font-semibold text-slate-700">
-                  State Name <span className="text-red-500">*</span>
-                </Label>
+            {/* State Name */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+              <Label htmlFor="state" className="text-xs font-semibold text-slate-700 sm:text-right">
+                State Name <span className="text-rose-500">*</span>
+              </Label>
+              <div className="sm:col-span-3">
                 <Input
                   id="state"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                   placeholder="e.g. Maharashtra"
-                  className="text-xs"
+                  className="h-9 text-xs"
                   required
                 />
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="division" className="text-xs font-semibold text-slate-700">
-                  Division
-                </Label>
-                <Input
+            {/* Division */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+              <Label htmlFor="division" className="text-xs font-semibold text-slate-700 sm:text-right">
+                Division
+              </Label>
+              <div className="sm:col-span-3">
+                <select
                   id="division"
                   value={division}
-                  onChange={(e) => setDivision(e.target.value)}
-                  placeholder="e.g. Mumbai"
-                  className="text-xs"
-                />
+                  onChange={(e) => handleDivisionChange(e.target.value)}
+                  className={selectClassName}
+                >
+                  <option value="">Select Division</option>
+                  {divisions.map((div) => (
+                    <option key={div} value={div}>
+                      {div}
+                    </option>
+                  ))}
+                </select>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="region" className="text-xs font-semibold text-slate-700">
-                  Region
-                </Label>
-                <Input
+            {/* Region */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+              <Label htmlFor="region" className="text-xs font-semibold text-slate-700 sm:text-right">
+                Region
+              </Label>
+              <div className="sm:col-span-3">
+                <select
                   id="region"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  placeholder="e.g. West"
-                  className="text-xs"
-                />
+                  disabled={!division || loadingRegions}
+                  className={selectClassName}
+                >
+                  <option value="">
+                    {loadingRegions
+                      ? "Loading regions..."
+                      : !division
+                        ? "Select Division first"
+                        : "Select Region"}
+                  </option>
+                  {regions.map((reg) => (
+                    <option key={reg} value={reg}>
+                      {reg}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        <Card className="border-slate-200 shadow-xs">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Languages className="h-4 w-4 text-blue-600" />
-              <CardTitle className="text-base">Regional Translations (Optional)</CardTitle>
-            </div>
-            <CardDescription className="text-xs">
-              Provide localized city, state, division, and region names for regional languages.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {languagesLoading ? (
-              <div className="flex items-center gap-2 text-xs text-slate-500 py-4">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Loading languages...</span>
-              </div>
-            ) : otherLanguages.length === 0 ? (
-              <p className="text-xs text-slate-500">No additional active languages configured.</p>
-            ) : (
-              otherLanguages.map((lang) => {
-                const entry = translations[String(lang.languageId)] ?? {
-                  city: "",
-                  state: "",
-                  division: "",
-                  region: "",
-                };
-                return (
-                  <div
-                    key={lang.languageId}
-                    className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3"
-                  >
-                    <p className="text-xs font-semibold text-slate-800">
-                      {lang.language}
-                      {lang.languageCode ? ` (${lang.languageCode})` : ""}
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[11px] font-medium text-slate-600">City</Label>
-                        <Input
-                          value={entry.city}
-                          onChange={(e) =>
-                            updateTranslation(lang.languageId, "city", e.target.value)
-                          }
-                          placeholder={`City in ${lang.language}`}
-                          className="h-8 text-xs bg-white"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px] font-medium text-slate-600">State</Label>
-                        <Input
-                          value={entry.state}
-                          onChange={(e) =>
-                            updateTranslation(lang.languageId, "state", e.target.value)
-                          }
-                          placeholder={`State in ${lang.language}`}
-                          className="h-8 text-xs bg-white"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px] font-medium text-slate-600">Division</Label>
-                        <Input
-                          value={entry.division}
-                          onChange={(e) =>
-                            updateTranslation(lang.languageId, "division", e.target.value)
-                          }
-                          placeholder={`Division in ${lang.language}`}
-                          className="h-8 text-xs bg-white"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px] font-medium text-slate-600">Region</Label>
-                        <Input
-                          value={entry.region}
-                          onChange={(e) =>
-                            updateTranslation(lang.languageId, "region", e.target.value)
-                          }
-                          placeholder={`Region in ${lang.language}`}
-                          className="h-8 text-xs bg-white"
-                        />
+            {/* Regional Translations */}
+            <div className="pt-4 border-t border-slate-200 space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Regional Translations (Optional)
+              </h3>
+              {languagesLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500 py-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Loading languages...</span>
+                </div>
+              ) : otherLanguages.length === 0 ? (
+                <p className="text-xs text-slate-500">No additional active languages configured.</p>
+              ) : (
+                otherLanguages.map((lang) => {
+                  const entry = translations[String(lang.languageId)] ?? {
+                    city: "",
+                    state: "",
+                  };
+                  return (
+                    <div
+                      key={lang.languageId}
+                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+                    >
+                      <p className="text-xs font-semibold text-slate-800">
+                        {lang.language}
+                        {lang.languageCode ? ` (${lang.languageCode})` : ""}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-medium text-slate-600">City</Label>
+                          <Input
+                            value={entry.city}
+                            onChange={(e) =>
+                              updateTranslation(lang.languageId, "city", e.target.value)
+                            }
+                            placeholder={`City in ${lang.language}`}
+                            className="h-8 text-xs bg-white"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-medium text-slate-600">State</Label>
+                          <Input
+                            value={entry.state}
+                            onChange={(e) =>
+                              updateTranslation(lang.languageId, "state", e.target.value)
+                            }
+                            placeholder={`State in ${lang.language}`}
+                            className="h-8 text-xs bg-white"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
+                  );
+                })
+              )}
+            </div>
 
-        <div className="flex items-center justify-end gap-3">
-          <Button type="button" variant="outline" onClick={handleReset} disabled={isPending}>
-            Reset
-          </Button>
-          <Button type="submit" disabled={isPending} className="bg-blue-600 hover:bg-blue-700 text-white">
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save City
-          </Button>
-        </div>
-      </form>
+            {/* Actions */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2">
+              <div className="hidden sm:block" />
+              <div className="sm:col-span-3 flex items-center gap-3">
+                <Button
+                  type="submit"
+                  disabled={isPending}
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-5"
+                >
+                  {isPending && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
+                  Save City
+                </Button>
+                <Button type="button" variant="outline" onClick={handleReset} disabled={isPending} className="text-xs">
+                  Reset
+                </Button>
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
