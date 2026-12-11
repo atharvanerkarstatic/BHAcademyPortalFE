@@ -62,6 +62,9 @@ export interface AssessmentResultItem {
   modeOfTraining: string;
   trainer: string;
   result: string;
+  marksObtained?: number | null;
+  correctAnswerCount?: number | null;
+  totalQuestionCount?: number | null;
   date: string;
 }
 
@@ -83,5 +86,3 @@ export interface AssessmentResultPageResponse {
   numberOfElements?: number;
   empty?: boolean;
 }
-
-

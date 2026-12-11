@@ -352,18 +352,19 @@ export async function updateCourseTranslationAction(
   }
 
   try {
-    // Exact request body required by PUT /v1/courses/{courseId}/translations
+    // Request body for PUT /v1/courses/{courseId}/translations
+    const trimmedCourseLevel = payload.courseLevel?.trim();
     const requestBody: {
       language: string;
       courseName: string;
       courseDetails: string;
-      courseLevel: string;
+      courseLevel?: string;
       duration: string;
     } = {
       language: payload.language,
       courseName: payload.courseName,
       courseDetails: payload.courseDetails || "",
-      courseLevel: payload.courseLevel || "BEGINNER",
+      ...(trimmedCourseLevel ? { courseLevel: trimmedCourseLevel } : {}),
       duration: payload.duration || "",
     };
 

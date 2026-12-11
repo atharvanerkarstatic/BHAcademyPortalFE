@@ -153,6 +153,42 @@ export default function AssessmentResultsPage() {
         ),
       },
       {
+        header: "Marks Obtained",
+        cell: (r) => {
+          const hasMarks =
+            r.marksObtained !== null &&
+            r.marksObtained !== undefined &&
+            String(r.marksObtained).trim() !== "";
+          return (
+            <span className="font-mono text-xs font-medium text-slate-700">
+              {hasMarks ? r.marksObtained : "-"}
+            </span>
+          );
+        },
+        className: "w-32 text-center",
+      },
+      {
+        header: "Correct / Total",
+        cell: (r) => {
+          const hasCorrect =
+            r.correctAnswerCount !== null && r.correctAnswerCount !== undefined;
+          const hasTotal =
+            r.totalQuestionCount !== null && r.totalQuestionCount !== undefined;
+          const display =
+            hasCorrect && hasTotal
+              ? `${r.correctAnswerCount}/${r.totalQuestionCount}`
+              : hasCorrect || hasTotal
+              ? `${hasCorrect ? r.correctAnswerCount : "-"}/${hasTotal ? r.totalQuestionCount : "-"}`
+              : "-";
+          return (
+            <span className="font-mono text-xs font-medium text-slate-700">
+              {display}
+            </span>
+          );
+        },
+        className: "w-32 text-center",
+      },
+      {
         header: "Result",
         cell: (r) => {
           const raw = (r.result || "").trim().toUpperCase();

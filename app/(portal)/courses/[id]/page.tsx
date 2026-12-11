@@ -651,11 +651,14 @@ export default function CourseDetailPage() {
 
     setIsSavingTrans(true);
     try {
+      const existingCourseLevel =
+        currentTransData?.courseLevel?.trim() || course.courseLevel?.trim() || undefined;
       const payload = {
         language: selectedLangCode,
         courseName: transCourseName.trim(),
         courseDetails: transDescription.trim(),
-        duration: course.duration || "",
+        ...(existingCourseLevel ? { courseLevel: existingCourseLevel } : {}),
+        duration: transDuration || course.duration || "",
       };
 
       const res = await updateCourseTranslationAction(course.id, payload);

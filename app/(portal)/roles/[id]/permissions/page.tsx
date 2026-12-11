@@ -678,7 +678,7 @@ export default function RolePermissionsPage() {
                                             onChange={(e) =>
                                               handleScopeChange(p.permissionId, e.target.value)
                                             }
-                                            disabled={!isAssigned}
+                                            disabled={!isAssigned || availableScopeOptions.length <= 1}
                                             className="h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                                           >
                                             {availableScopeOptions.map((sc) => (
