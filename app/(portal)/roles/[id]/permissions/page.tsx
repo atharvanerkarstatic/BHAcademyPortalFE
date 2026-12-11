@@ -25,6 +25,13 @@ function isMandatoryProfilePermission(p: PermissionItem): boolean {
   return MANDATORY_PROFILE_PERMISSIONS.has(p.permissionKey);
 }
 
+function isHiddenSystemPermission(p: PermissionItem): boolean {
+  return (
+    p.permissionKey.trim().toLowerCase() === "system.all" ||
+    p.displayName.trim().toLowerCase() === "system full access"
+  );
+}
+
 function getPermissionScopes(p: PermissionItem): string[] {
   const rawScopes =
     typeof p.supportedScopes === "string" && p.supportedScopes.trim().length > 0
@@ -326,21 +333,23 @@ export default function RolePermissionsPage() {
     }
   };
 
-  // Filter modules based on search
+  // Filter modules based on search (always hiding System Full Access)
   const filteredModules = useMemo(() => {
     if (!roleData?.permissions) return {};
     const filter = searchFilter.trim().toLowerCase();
-    if (!filter) return roleData.permissions;
 
     const result: Record<string, PermissionItem[]> = {};
     for (const [moduleName, perms] of Object.entries(roleData.permissions)) {
-      const matching = perms.filter(
-        (p) =>
-          p.displayName.toLowerCase().includes(filter) ||
-          p.permissionKey.toLowerCase().includes(filter) ||
-          p.description.toLowerCase().includes(filter) ||
-          moduleName.toLowerCase().includes(filter)
-      );
+      const visiblePerms = perms.filter((p) => !isHiddenSystemPermission(p));
+      const matching = filter
+        ? visiblePerms.filter(
+            (p) =>
+              p.displayName.toLowerCase().includes(filter) ||
+              p.permissionKey.toLowerCase().includes(filter) ||
+              p.description.toLowerCase().includes(filter) ||
+              moduleName.toLowerCase().includes(filter)
+          )
+        : visiblePerms;
       if (matching.length > 0) {
         result[moduleName] = matching;
       }
@@ -349,8 +358,16 @@ export default function RolePermissionsPage() {
   }, [roleData, searchFilter]);
 
   const totalAssigned = useMemo(() => {
-    return Object.values(permissionStates).filter(Boolean).length;
-  }, [permissionStates]);
+    let count = 0;
+    Object.values(roleData?.permissions || {}).forEach((list) => {
+      list.forEach((p) => {
+        if (!isHiddenSystemPermission(p) && permissionStates[p.permissionId]) {
+          count += 1;
+        }
+      });
+    });
+    return count;
+  }, [roleData, permissionStates]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -524,13 +541,17 @@ export default function RolePermissionsPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const next: Record<number, boolean> = {};
-                      Object.values(roleData?.permissions || {}).forEach((list) => {
-                        list.forEach((p) => {
-                          next[p.permissionId] = true;
+                      setPermissionStates((prev) => {
+                        const next: Record<number, boolean> = {};
+                        Object.values(roleData?.permissions || {}).forEach((list) => {
+                          list.forEach((p) => {
+                            next[p.permissionId] = isHiddenSystemPermission(p)
+                              ? Boolean(prev[p.permissionId])
+                              : true;
+                          });
                         });
+                        return next;
                       });
-                      setPermissionStates(next);
                     }}
                     className="h-8 text-xs"
                   >
@@ -541,15 +562,19 @@ export default function RolePermissionsPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const next: Record<number, boolean> = {};
-                      Object.values(roleData?.permissions || {}).forEach((list) => {
-                        list.forEach((p) => {
-                          if (isMandatoryProfilePermission(p)) {
-                            next[p.permissionId] = true;
-                          }
+                      setPermissionStates((prev) => {
+                        const next: Record<number, boolean> = {};
+                        Object.values(roleData?.permissions || {}).forEach((list) => {
+                          list.forEach((p) => {
+                            if (isHiddenSystemPermission(p)) {
+                              next[p.permissionId] = Boolean(prev[p.permissionId]);
+                            } else if (isMandatoryProfilePermission(p)) {
+                              next[p.permissionId] = true;
+                            }
+                          });
                         });
+                        return next;
                       });
-                      setPermissionStates(next);
                     }}
                     className="h-8 text-xs"
                   >
@@ -613,6 +638,7 @@ export default function RolePermissionsPage() {
                           const isAssigned = isMandatory || Boolean(permissionStates[p.permissionId]);
                           const inputId = `perm-${p.permissionId}`;
                           const availableScopeOptions = getPermissionScopes(p);
+                          const showScopeSelector = availableScopeOptions.length > 1;
                           const selectedScope =
                             permissionScopes[p.permissionId] ||
                             availableScopeOptions[0] ||
@@ -636,7 +662,7 @@ export default function RolePermissionsPage() {
                               className={`relative flex items-start gap-3.5 px-4 py-3 transition-colors ${
                                 isDivisionDropdownOpen
                                   ? "z-[60]"
-                                  : availableScopeOptions.length > 0 || showDivisionSelector
+                                  : showScopeSelector || showDivisionSelector
                                   ? "focus-within:z-50 hover:z-30"
                                   : ""
                               } ${
@@ -677,13 +703,13 @@ export default function RolePermissionsPage() {
                               </div>
 
                               {/* Dynamic Scope Single-Select & Conditional Division Multi-Select */}
-                              {(availableScopeOptions.length > 0 || showDivisionSelector) && (
+                              {(showScopeSelector || showDivisionSelector) && (
                                 <div
                                   onClick={(e) => e.stopPropagation()}
                                   className="flex flex-col items-end gap-1 shrink-0 pt-0.5"
                                 >
                                   <div className="flex items-center gap-2.5 flex-wrap justify-end">
-                                    {availableScopeOptions.length > 0 && (
+                                    {showScopeSelector && (
                                       <div className="flex items-center gap-1.5">
                                         <span className="text-[10px] uppercase font-semibold text-slate-400">
                                           Scope:
@@ -694,7 +720,7 @@ export default function RolePermissionsPage() {
                                             onChange={(e) =>
                                               handleScopeChange(p.permissionId, e.target.value)
                                             }
-                                            disabled={!isAssigned || availableScopeOptions.length <= 1}
+                                            disabled={!isAssigned}
                                             className="h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                                           >
                                             {availableScopeOptions.map((sc) => (
