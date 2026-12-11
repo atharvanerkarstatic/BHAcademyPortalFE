@@ -78,32 +78,38 @@ function DivisionMultiSelect({
   onChange,
   disabled,
   hasError,
+  open,
+  onOpenChange,
 }: {
   divisions: string[];
   selected: string[];
   onChange: (vals: string[]) => void;
   disabled?: boolean;
   hasError?: boolean;
+  open: boolean;
+  onOpenChange: (nextOpen: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        onOpenChange(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [open, onOpenChange]);
 
-  const toggleDivision = (div: string) => {
+  const setDivisionChecked = (div: string, checked: boolean) => {
     if (disabled) return;
-    if (selected.includes(div)) {
-      onChange(selected.filter((item) => item !== div));
+    if (checked) {
+      if (!selected.includes(div)) {
+        onChange([...selected, div]);
+      }
     } else {
-      onChange([...selected, div]);
+      onChange(selected.filter((item) => item !== div));
     }
   };
 
@@ -123,7 +129,7 @@ function DivisionMultiSelect({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => onOpenChange(!open)}
         className={`flex h-7 min-w-[130px] max-w-[200px] items-center justify-between gap-1.5 rounded border px-2 text-[11px] font-medium shadow-xs focus:outline-none focus:ring-1 disabled:opacity-50 disabled:cursor-not-allowed ${
           hasError
             ? "border-rose-400 bg-rose-50/50 text-rose-800 focus:border-rose-500 focus:ring-rose-500"
@@ -160,16 +166,12 @@ function DivisionMultiSelect({
               return (
                 <label
                   key={div}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleDivision(div);
-                  }}
-                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50 select-none"
+                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[11px] text-slate-700 hover:bg-slate-50 select-none"
                 >
                   <Checkbox
                     checked={isChecked}
-                    onCheckedChange={() => toggleDivision(div)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                    onCheckedChange={(checked) => setDivisionChecked(div, checked === true)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 after:inset-0 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
                   />
                   <span className="truncate">{div}</span>
                 </label>
@@ -200,6 +202,7 @@ export default function RolePermissionsPage() {
   const [permissionDivisions, setPermissionDivisions] = useState<Record<number, string[]>>({});
   const [divisionList, setDivisionList] = useState<string[]>([]);
   const [validationErrors, setValidationErrors] = useState<Record<number, string>>({});
+  const [openDivisionPermId, setOpenDivisionPermId] = useState<number | null>(null);
   const [searchFilter, setSearchFilter] = useState("");
   const [isSaving, startSaving] = useTransition();
 
@@ -256,6 +259,7 @@ export default function RolePermissionsPage() {
       [permissionId]: nextAssigned,
     }));
     if (!nextAssigned) {
+      setOpenDivisionPermId((prev) => (prev === permissionId ? null : prev));
       setValidationErrors((prev) => {
         if (!(permissionId in prev)) return prev;
         const next = { ...prev };
@@ -273,6 +277,7 @@ export default function RolePermissionsPage() {
     }));
 
     if (!isDivisionScope(scope)) {
+      setOpenDivisionPermId((prev) => (prev === permissionId ? null : prev));
       setPermissionDivisions((prev) => ({
         ...prev,
         [permissionId]: [],
@@ -569,10 +574,16 @@ export default function RolePermissionsPage() {
                     (p) => permissionStates[p.permissionId]
                   );
 
+                  const hasOpenDivisionDropdown = perms.some(
+                    (p) => openDivisionPermId === p.permissionId
+                  );
+
                   return (
                     <div
                       key={moduleName}
-                      className="relative overflow-visible rounded-lg border border-slate-200 bg-white shadow-xs focus-within:z-50 hover:z-40"
+                      className={`relative overflow-visible rounded-lg border border-slate-200 bg-white shadow-xs ${
+                        hasOpenDivisionDropdown ? "z-[60]" : "focus-within:z-50 hover:z-40"
+                      }`}
                     >
                       {/* Module Header */}
                       <div className="flex items-center justify-between bg-slate-100/70 px-4 py-2.5 border-b border-slate-200">
@@ -613,6 +624,9 @@ export default function RolePermissionsPage() {
                             isAssigned &&
                             Boolean(validationErrors[p.permissionId]);
 
+                          const isDivisionDropdownOpen =
+                            openDivisionPermId === p.permissionId;
+
                           return (
                             <div
                               key={p.permissionId}
@@ -620,7 +634,9 @@ export default function RolePermissionsPage() {
                                 if (canUpdatePermissions) togglePermission(p.permissionId);
                               }}
                               className={`relative flex items-start gap-3.5 px-4 py-3 transition-colors ${
-                                availableScopeOptions.length > 0 || showDivisionSelector
+                                isDivisionDropdownOpen
+                                  ? "z-[60]"
+                                  : availableScopeOptions.length > 0 || showDivisionSelector
                                   ? "focus-within:z-50 hover:z-30"
                                   : ""
                               } ${
@@ -709,6 +725,12 @@ export default function RolePermissionsPage() {
                                             }
                                             disabled={!isAssigned}
                                             hasError={hasDivError}
+                                            open={isDivisionDropdownOpen}
+                                            onOpenChange={(nextOpen) =>
+                                              setOpenDivisionPermId(
+                                                nextOpen ? p.permissionId : null
+                                              )
+                                            }
                                           />
                                         ) : (
                                           <div className="flex flex-wrap gap-1 max-w-[200px]">
