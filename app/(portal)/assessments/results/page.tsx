@@ -191,7 +191,6 @@ export default function AssessmentResultsPage() {
       {
         header: "Result",
         cell: (r) => {
-          const raw = (r.result || "").trim().toUpperCase();
           const raw =
             r.result === null || r.result === undefined
               ? ""
