@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth-context";
 import { getAssessmentLinksAction } from "@/features/assessments/action";
 import type { AssessmentLinkItem } from "@/features/assessments/types";
+import { toggleAssessmentStatusAction } from "@/features/assessments/action";
 
 export default function AssessmentLinksPage() {
   const { can } = useAuth();
@@ -22,6 +23,7 @@ export default function AssessmentLinksPage() {
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [togglingId, setTogglingId] = useState<number | string | null>(null);
   const pageSize = 10;
 
   const [pageData, setPageData] = useState<{
@@ -171,16 +173,40 @@ export default function AssessmentLinksPage() {
         cell: (r) => {
           const status = (r.linkStatus || "").toUpperCase();
           const isActive = status === "ACTIVE";
+          const isToggling = togglingId === r.id;
           return (
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+            <button
+              type="button"
+              disabled={isToggling}
+              onClick={async () => {
+                setTogglingId(r.id);
+                try {
+                  const res = await toggleAssessmentStatusAction(r.id);
+                  if (res.success) {
+                    const nextStatus = res.data || (isActive ? "INACTIVE" : "ACTIVE");
+                    setPageData((prev) => ({
+                      ...prev,
+                      content: prev.content.map((item) =>
+                        item.id === r.id ? { ...item, linkStatus: nextStatus } : item
+                      ),
+                    }));
+                    success(res.message || "Status updated successfully");
+                  } else {
+                    toastError(res.error || "Failed to update status.");
+                  }
+                } finally {
+                  setTogglingId(null);
+                }
+              }}
+              title={`Click to toggle status (${isActive ? "Inactivate" : "Activate"})`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50 ${
                 isActive
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-amber-50 text-amber-700 border-amber-200"
               }`}
             >
-              {status || "UNKNOWN"}
-            </span>
+              {isToggling ? "Updating..." : status || "UNKNOWN"}
+            </button>
           );
         },
         className: "w-28 text-center",

@@ -203,3 +203,28 @@ export async function getAssessmentResultsAction(params: {
   }
 }
 
+export async function toggleAssessmentStatusAction(id: number | string) {
+  try {
+    const res = await apiFetch<{
+      success: boolean;
+      status: number;
+      message: string;
+      data: string;
+    }>(`/v1/assessments/${encodeURIComponent(id)}/toggle-status`, {
+      method: "PATCH",
+    });
+
+    return {
+      success: true,
+      data: res?.data,
+      message: res?.message || "Status updated successfully",
+    };
+  } catch (error) {
+    console.error(`Failed to toggle status for assessment ${id}:`, error);
+    return {
+      success: false,
+      error: error instanceof ApiError ? error.message : "Failed to toggle assessment status.",
+    };
+  }
+}
+

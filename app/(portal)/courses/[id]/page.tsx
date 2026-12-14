@@ -57,6 +57,7 @@ import {
   createQuizAction,
   updateQuizAction,
   deleteQuizAction,
+  toggleQuizStatusAction,
   getCourseTranslationByLanguageAction,
   updateCourseTranslationAction,
   importCourseTranslationsAction,
@@ -163,6 +164,42 @@ export default function CourseDetailPage() {
 
   // Real backend quiz state
   const [quizzesList, setQuizzesList] = useState<CourseQuizItem[]>([]);
+  const [togglingQuizId, setTogglingQuizId] = useState<number | string | null>(null);
+
+  const handleToggleQuizStatus = async (
+    quizId: number | string | undefined,
+    currentStatus?: string
+  ) => {
+    if (!quizId) return;
+    setTogglingQuizId(quizId);
+    try {
+      const res = await toggleQuizStatusAction(quizId);
+      if (res.success) {
+        const nextStatus =
+          res.data ||
+          (currentStatus?.toUpperCase() === "ACTIVE" ? "INACTIVE" : "ACTIVE");
+        setQuizzesList((prev) =>
+          prev.map((item) =>
+            (item.quizId ?? item.id) === quizId
+              ? { ...item, status: nextStatus }
+              : item
+          )
+        );
+        setInteractiveQuizzesList((prev) =>
+          prev.map((item) =>
+            (item.quizId ?? item.id) === quizId
+              ? { ...item, status: nextStatus }
+              : item
+          )
+        );
+        success(res.message || "Status updated successfully");
+      } else {
+        toastError(res.error || "Failed to update status.");
+      }
+    } finally {
+      setTogglingQuizId(null);
+    }
+  };
   const [loadingQuizzes, setLoadingQuizzes] = useState(false);
   const [isSavingQuiz, setIsSavingQuiz] = useState(false);
   const [editingQuizId, setEditingQuizId] = useState<number | string | null>(null);
@@ -193,7 +230,7 @@ export default function CourseDetailPage() {
 
   // Form fields for Interactive Questionnaire
   const [interactiveAfterVideo, setInteractiveAfterVideo] = useState("");
-  const [interactiveQType, setInteractiveQType] = useState<"True or False" | "Image" | "Pattern">("True or False");
+  const [interactiveQType, setInteractiveQType] = useState<"True or False" | "Image" | "Pattern" | "Text">("True or False");
   const [interactiveQuestionText, setInteractiveQuestionText] = useState("");
   const [interactiveRightAnswer, setInteractiveRightAnswer] = useState<number>(1);
 
@@ -1061,6 +1098,16 @@ export default function CourseDetailPage() {
           }
           finalQuestionImageUrl = up;
         }
+      } else if (interactiveQType === "Text") {
+        if (!interactiveOpt1.trim() || !interactiveOpt2.trim() || !interactiveOpt3.trim() || !interactiveOpt4.trim()) {
+          toastError("All 4 answer options are required for Text type");
+          setIsSavingInteractiveQuiz(false);
+          return;
+        }
+        finalAns1 = interactiveOpt1.trim();
+        finalAns2 = interactiveOpt2.trim();
+        finalAns3 = interactiveOpt3.trim();
+        finalAns4 = interactiveOpt4.trim();
       }
 
       const payload: CreateQuizPayload = {
@@ -2553,7 +2600,7 @@ export default function CourseDetailPage() {
                 )}
               >
                 <Plus className="h-4 w-4" />
-                Course Questionairre
+                Course Assessment
               </button>
               <button
                 type="button"
@@ -2566,7 +2613,7 @@ export default function CourseDetailPage() {
                 )}
               >
                 <Plus className="h-4 w-4" />
-                Interactive Questionairre
+                Video Quiz
               </button>
             </div>
 
@@ -2608,7 +2655,7 @@ export default function CourseDetailPage() {
                         <th className="py-2.5 px-3 text-center w-20">Points</th>
                         <th className="py-2.5 px-3 text-center w-24">Status</th>
                         {canUpdateQuiz && <th className="py-2.5 px-3 text-center w-16">Edit</th>}
-                        {canDeleteQuiz && <th className="py-2.5 px-3 text-center w-16">Delete</th>}
+                        {/* {canDeleteQuiz && <th className="py-2.5 px-3 text-center w-16">Delete</th>} */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -2667,16 +2714,20 @@ export default function CourseDetailPage() {
                                 {q.points ?? 10}
                               </td>
                               <td className="py-2.5 px-3 text-center">
-                                <span
+                                <button
+                                  type="button"
+                                  disabled={togglingQuizId === (q.quizId ?? q.id)}
+                                  onClick={() => handleToggleQuizStatus(q.quizId ?? q.id, q.status)}
+                                  title={`Click to toggle status (${q.status?.toUpperCase() === "ACTIVE" ? "Inactivate" : "Activate"})`}
                                   className={cn(
-                                    "inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider",
+                                    "inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50",
                                     q.status?.toUpperCase() === "ACTIVE"
                                       ? "bg-emerald-600"
                                       : "bg-slate-500"
                                   )}
                                 >
-                                  {q.status || "ACTIVE"}
-                                </span>
+                                  {togglingQuizId === (q.quizId ?? q.id) ? "..." : q.status || "ACTIVE"}
+                                </button>
                               </td>
                               {canUpdateQuiz && (
                                 <td className="py-2.5 px-3 text-center">
@@ -2712,7 +2763,7 @@ export default function CourseDetailPage() {
                                   </button>
                                 </td>
                               )}
-                              {canDeleteQuiz && (
+                              {/* {canDeleteQuiz && (
                                 <td className="py-2.5 px-3 text-center">
                                   <button
                                     type="button"
@@ -2725,7 +2776,7 @@ export default function CourseDetailPage() {
                                     Delete
                                   </button>
                                 </td>
-                              )}
+                              )} */}
                             </tr>
                           );
                         })
@@ -2749,7 +2800,7 @@ export default function CourseDetailPage() {
                         <th className="py-2.5 px-3 text-center w-20">Points</th>
                         <th className="py-2.5 px-3 text-center w-24">Status</th>
                         {canUpdateQuiz && <th className="py-2.5 px-3 text-center w-16">Edit</th>}
-                        {canDeleteQuiz && <th className="py-2.5 px-3 text-center w-16">Delete</th>}
+                        {/* {canDeleteQuiz && <th className="py-2.5 px-3 text-center w-16">Delete</th>} */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -2860,14 +2911,18 @@ export default function CourseDetailPage() {
                                 {iq.points ?? 10}
                               </td>
                               <td className="py-2.5 px-3 text-center">
-                                <span
+                                <button
+                                  type="button"
+                                  disabled={togglingQuizId === (iq.quizId ?? iq.id)}
+                                  onClick={() => handleToggleQuizStatus(iq.quizId ?? iq.id, iq.status)}
+                                  title={`Click to toggle status (${iq.status?.toUpperCase() === "ACTIVE" ? "Inactivate" : "Activate"})`}
                                   className={cn(
-                                    "inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider",
+                                    "inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50",
                                     iq.status?.toUpperCase() === "ACTIVE" ? "bg-emerald-600" : "bg-slate-500"
                                   )}
                                 >
-                                  {iq.status || "ACTIVE"}
-                                </span>
+                                  {togglingQuizId === (iq.quizId ?? iq.id) ? "..." : iq.status || "ACTIVE"}
+                                </button>
                               </td>
                               {canUpdateQuiz && (
                                 <td className="py-2.5 px-3 text-center">
@@ -2913,7 +2968,7 @@ export default function CourseDetailPage() {
                                   </button>
                                 </td>
                               )}
-                              {canDeleteQuiz && (
+                              {/* {canDeleteQuiz && (
                                 <td className="py-2.5 px-3 text-center">
                                   <button
                                     type="button"
@@ -2928,7 +2983,7 @@ export default function CourseDetailPage() {
                                     Delete
                                   </button>
                                 </td>
-                              )}
+                              )} */}
                             </tr>
                           );
                         })
@@ -3068,7 +3123,7 @@ export default function CourseDetailPage() {
                         id="iq-type"
                         value={interactiveQType}
                         onChange={(e) => {
-                          const val = e.target.value as "True or False" | "Image" | "Pattern";
+                          const val = e.target.value as "True or False" | "Image" | "Pattern" | "Text";
                           setInteractiveQType(val);
                           setInteractiveRightAnswer(1);
                         }}
@@ -3077,6 +3132,7 @@ export default function CourseDetailPage() {
                         <option value="True or False">True or False</option>
                         <option value="Image">Image</option>
                         <option value="Pattern">Pattern</option>
+                        <option value="Text">Text</option>
                       </select>
                     </div>
                   </div>
@@ -3097,6 +3153,41 @@ export default function CourseDetailPage() {
                       />
                     </div>
                   </div>
+
+                  {/* TYPE 4: Text */}
+                  {interactiveQType === "Text" && (
+                    <div className="space-y-3 pt-1">
+                      {[
+                        { label: "Option 1", val: interactiveOpt1, setVal: setInteractiveOpt1, idx: 1 },
+                        { label: "Option 2", val: interactiveOpt2, setVal: setInteractiveOpt2, idx: 2 },
+                        { label: "Option 3", val: interactiveOpt3, setVal: setInteractiveOpt3, idx: 3 },
+                        { label: "Option 4", val: interactiveOpt4, setVal: setInteractiveOpt4, idx: 4 },
+                      ].map((opt) => (
+                        <div key={opt.idx} className="grid grid-cols-1 sm:grid-cols-5 items-center gap-3">
+                          <Label className="text-xs font-bold text-slate-800 sm:text-right">{opt.label}</Label>
+                          <div className="sm:col-span-4 flex items-center gap-3">
+                            <Input
+                              value={opt.val}
+                              onChange={(e) => opt.setVal(e.target.value)}
+                              placeholder={`Enter ${opt.label}`}
+                              className="h-9 text-xs flex-1"
+                              required
+                            />
+                            <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer shrink-0 font-medium">
+                              <input
+                                type="radio"
+                                name="iqRightAnswer"
+                                checked={interactiveRightAnswer === opt.idx}
+                                onChange={() => setInteractiveRightAnswer(opt.idx)}
+                                className="h-3.5 w-3.5 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span>(This is Right Answer)</span>
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* TYPE 1: True or False (Matches Screenshot 1) */}
                   {interactiveQType === "True or False" && (

@@ -341,6 +341,34 @@ export default function AccountDetailPage() {
                   <span className="font-semibold text-slate-700">District:</span>
                   <span className="col-span-2 text-slate-600 truncate">{account.district || "—"}</span>
                 </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">Language:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.languageName || "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">MS BP:</span>
+                  <span className="col-span-2 font-mono text-slate-600 truncate">{account.msBp || "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">MS Profile:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.msProfile || "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">KYC Status:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.kycStatus || "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">Profession:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.profession || "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">YOE:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.yoe ?? "—"}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <span className="font-semibold text-slate-700">DOB:</span>
+                  <span className="col-span-2 text-slate-600 truncate">{account.dateOfBirth || "—"}</span>
+                </div>
               </div>
 
               {/* Action Buttons on Left Sidebar (Matches Screenshot 2 & 3) */}

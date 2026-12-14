@@ -204,7 +204,7 @@ export default function AssessmentResultsPage() {
             raw === "FAILED";
 
           // Strictly display Passed / Failed (never Active / Inactive)
-          const displayLabel = isPass ? "Passed" : isFail ? "Failed" : r.result || "—";
+          const displayLabel = isPass ? "-" : isFail ? "Failed" : r.result || "—";
 
           return (
             <span

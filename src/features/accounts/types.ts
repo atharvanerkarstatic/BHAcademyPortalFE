@@ -28,6 +28,13 @@ export type AccountItem = {
   otp?: string;
   signupDate?: string;
   signupIp?: string;
+  msBp?: string | null;
+  msProfile?: string | null;
+  kycStatus?: string | null;
+  languageName?: string | null;
+  profession?: string | null;
+  yoe?: string | number | null;
+  dateOfBirth?: string | null;
   image?: string | null;
   profilePic?: string | null;
   profileImage?: string | null;

@@ -366,6 +366,33 @@ export default function AccountsPage() {
         className: "min-w-[160px]",
       },
       {
+        header: "MS BP",
+        cell: (r) => (
+          <span className="font-mono text-xs text-slate-700">
+            {r.msBp || "—"}
+          </span>
+        ),
+        className: "w-28 text-center",
+      },
+      {
+        header: "MS Profile",
+        cell: (r) => (
+          <span className="text-xs text-slate-700">
+            {r.msProfile || "—"}
+          </span>
+        ),
+        className: "w-32 text-center",
+      },
+      {
+        header: "KYC Status",
+        cell: (r) => (
+          <span className="text-xs font-medium text-slate-700">
+            {r.kycStatus || "—"}
+          </span>
+        ),
+        className: "w-24 text-center",
+      },
+      {
         header: "Status",
         cell: (r) => {
           const active = r.status === "ACTIVE" || r.status === "Active" || r.active === true;
