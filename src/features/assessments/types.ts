@@ -61,10 +61,11 @@ export interface AssessmentResultItem {
   language: string;
   modeOfTraining: string;
   trainer: string;
-  result: string;
+  result: string | null;
   marksObtained?: number | null;
   correctAnswerCount?: number | null;
   totalQuestionCount?: number | null;
+  retakeCount?: number | null;
   date: string;
 }
 

@@ -192,19 +192,30 @@ export default function AssessmentResultsPage() {
         header: "Result",
         cell: (r) => {
           const raw = (r.result || "").trim().toUpperCase();
+          const raw =
+            r.result === null || r.result === undefined
+              ? ""
+              : String(r.result).trim().toUpperCase();
           const isPass =
+            raw === "TRUE" ||
             raw === "ACTIVE" ||
             raw === "PASS" ||
             raw === "PASSED" ||
             raw === "SUCCESS" ||
             raw === "COMPLETED";
           const isFail =
+            raw === "FALSE" ||
             raw === "INACTIVE" ||
             raw === "FAIL" ||
             raw === "FAILED";
 
-          // Strictly display Passed / Failed (never Active / Inactive)
-          const displayLabel = isPass ? "-" : isFail ? "Failed" : r.result || "—";
+          const displayLabel = !raw
+            ? "-"
+            : isPass
+            ? "Passed"
+            : isFail
+            ? "Failed"
+            : String(r.result);
 
           return (
             <span
@@ -222,6 +233,15 @@ export default function AssessmentResultsPage() {
             </span>
           );
         },
+        className: "w-28 text-center",
+      },
+      {
+        header: "Retake Count",
+        cell: (r) => (
+          <span className="text-xs font-mono text-slate-700">
+            {r.retakeCount ?? 0}
+          </span>
+        ),
         className: "w-28 text-center",
       },
       {
