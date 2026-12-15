@@ -508,7 +508,7 @@ export default function AccountDetailPage() {
                       <div
                         key={result.id ?? idx}
                         className={cn(
-                          "rounded-lg border-l-4 border border-slate-200 bg-white p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs transition-colors hover:bg-slate-50/60",
+                          "rounded-lg border-l-4 border border-slate-200 bg-white p-4 shadow-2xs grid grid-cols-1 md:grid-cols-12 md:items-center gap-4 text-xs transition-colors hover:bg-slate-50/60",
                           isPass
                             ? "border-l-emerald-600"
                             : isFail
@@ -516,12 +516,12 @@ export default function AccountDetailPage() {
                               : "border-l-slate-400"
                         )}
                       >
-                        <div className="space-y-1">
-                          <p className="font-bold text-slate-800 text-sm">{result.course}</p>
+                        <div className="md:col-span-5 space-y-1 min-w-0">
+                          <p className="font-bold text-slate-800 text-sm truncate">{result.course}</p>
                           <p className="text-slate-500 font-medium">{result.language || "—"}</p>
                         </div>
 
-                        <div className="space-y-1.5 md:text-center">
+                        <div className="md:col-span-3 space-y-1.5 md:text-center">
                           <p className="font-semibold text-slate-800">
                             {correct} / {total} ({pct}%)
                           </p>
@@ -546,7 +546,7 @@ export default function AccountDetailPage() {
                           </div>
                         </div>
 
-                        <div className="space-y-1 text-slate-500 md:text-right">
+                        <div className="md:col-span-4 space-y-1 text-slate-500 md:text-right">
                           <p>
                             Date: <span className="font-mono text-slate-700">{dateStr}{timeStr}</span>
                           </p>
