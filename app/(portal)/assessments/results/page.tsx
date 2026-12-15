@@ -3,15 +3,27 @@
 import { useEffect, useState, useTransition, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RefreshCw, Search, CheckCircle2, XCircle, BarChart3 } from "lucide-react";
+import { RefreshCw, Search, CheckCircle2, XCircle, BarChart3, Download, Loader2 } from "lucide-react";
 
 import { DataTable, type Column } from "@/components/common/data-table";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth-context";
-import { getAssessmentResultsAction } from "@/features/assessments/action";
+import {
+  getAssessmentResultsAction,
+  exportAssessmentResultsAction,
+} from "@/features/assessments/action";
 import type { AssessmentResultItem } from "@/features/assessments/types";
 
 export default function AssessmentResultsPage() {
@@ -22,6 +34,10 @@ export default function AssessmentResultsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportFrom, setExportFrom] = useState("");
+  const [exportTo, setExportTo] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
   const pageSize = 10;
 
   const [pageData, setPageData] = useState<{
@@ -335,6 +351,17 @@ export default function AssessmentResultsPage() {
                 <span className="hidden sm:inline">Refresh</span>
               </Button>
 
+              {/* Export button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setExportOpen(true)}
+                className="gap-1.5 text-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Export</span>
+              </Button>
+
               {/* Assessment Summary button */}
               <Button asChild size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
                 <Link href="/reports/assessment-summary">
@@ -357,6 +384,94 @@ export default function AssessmentResultsPage() {
           <p className="text-sm">You do not have permission to view assessment results.</p>
         </div>
       )}
+
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Export Assessment Results</DialogTitle>
+            <DialogDescription>
+              Select a date range to export assessment results as CSV.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="export-from" className="text-xs font-semibold text-slate-700">
+                From Date <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                id="export-from"
+                type="date"
+                value={exportFrom}
+                onChange={(e) => setExportFrom(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="export-to" className="text-xs font-semibold text-slate-700">
+                To Date <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                id="export-to"
+                type="date"
+                value={exportTo}
+                onChange={(e) => setExportTo(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setExportOpen(false)}
+              disabled={isExporting}
+              className="text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isExporting}
+              onClick={async () => {
+                if (!exportFrom || !exportTo) {
+                  toastError("Please select both From Date and To Date.");
+                  return;
+                }
+                if (exportFrom > exportTo) {
+                  toastError("From Date cannot be after To Date.");
+                  return;
+                }
+                setIsExporting(true);
+                try {
+                  const res = await exportAssessmentResultsAction(
+                    `${exportFrom}T00:00:00`,
+                    `${exportTo}T23:59:59`
+                  );
+                  if (res.success && res.data !== undefined) {
+                    const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = res.filename || "assessment_results.csv";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    success("Assessment results exported successfully");
+                    setExportOpen(false);
+                  } else {
+                    toastError(res.error || "Failed to export assessment results.");
+                  }
+                } finally {
+                  setIsExporting(false);
+                }
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs"
+            >
+              {isExporting && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
+              Export CSV
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

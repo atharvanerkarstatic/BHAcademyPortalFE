@@ -1,6 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { apiFetch, ApiError } from "@/lib/api";
+import { config } from "@/config/env";
+import { ACCESS_COOKIE } from "@/lib/auth-cookies";
 import { getCurrentUser } from "@/lib/auth-server";
 import { hasPermission } from "@/lib/auth-jwt";
 import type {
@@ -245,7 +248,12 @@ export async function getAccountAssessmentResultsAction(
       size: String(size),
     });
 
-    const res = await apiFetch<ApiResponse<AssessmentResultPageResponse>>(
+    const res = await apiFetch<{
+      success: boolean;
+      status: number;
+      message?: string;
+      data: AssessmentResultPageResponse;
+    }>(
       `/v1/assessments/${encodeURIComponent(accountId)}/assessment-result?${query.toString()}`
     );
 
@@ -258,6 +266,57 @@ export async function getAccountAssessmentResultsAction(
     return {
       success: false,
       error: error instanceof ApiError ? error.message : "Failed to load assessment results.",
+    };
+  }
+}
+
+export async function exportAssessmentResultsAction(
+  from: string,
+  to: string
+): Promise<{
+  success: boolean;
+  data?: string;
+  filename?: string;
+  error?: string;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(ACCESS_COOKIE)?.value;
+    if (!token) {
+      return { success: false, error: "Not authenticated." };
+    }
+
+    const query = new URLSearchParams({ from, to });
+    const res = await fetch(
+      `${config.apiBaseUrl}/v1/export/assessment-results?${query.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      }
+    );
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      return {
+        success: false,
+        error: text || `Export failed with status ${res.status}`,
+      };
+    }
+
+    const csvText = await res.text();
+    return {
+      success: true,
+      data: csvText,
+      filename: `assessment_results_${from.slice(0, 10)}_to_${to.slice(0, 10)}.csv`,
+    };
+  } catch (error) {
+    console.error("Failed to export assessment results:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to export assessment results.",
     };
   }
 }
