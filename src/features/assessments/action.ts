@@ -228,3 +228,37 @@ export async function toggleAssessmentStatusAction(id: number | string) {
   }
 }
 
+export async function getAccountAssessmentResultsAction(
+  accountId: string,
+  params: { page?: number; size?: number } = {}
+): Promise<{
+  success: boolean;
+  data?: AssessmentResultPageResponse;
+  error?: string;
+}> {
+  const page = params.page ?? 0;
+  const size = params.size ?? 12;
+
+  try {
+    const query = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+    });
+
+    const res = await apiFetch<ApiResponse<AssessmentResultPageResponse>>(
+      `/v1/assessments/${encodeURIComponent(accountId)}/assessment-result?${query.toString()}`
+    );
+
+    return {
+      success: true,
+      data: res.data,
+    };
+  } catch (error) {
+    console.error(`Failed to fetch assessment results for account ${accountId}:`, error);
+    return {
+      success: false,
+      error: error instanceof ApiError ? error.message : "Failed to load assessment results.",
+    };
+  }
+}
+

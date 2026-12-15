@@ -67,6 +67,8 @@ export interface AssessmentResultItem {
   totalQuestionCount?: number | null;
   retakeCount?: number | null;
   date: string;
+  completionDate?: string | null;
+  completionTime?: string | null;
 }
 
 export interface AssessmentResultPageResponse {

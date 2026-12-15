@@ -251,6 +251,22 @@ export default function AssessmentResultsPage() {
           </span>
         ),
       },
+      {
+        header: "Completion Date",
+        cell: (r) => (
+          <span className="text-xs text-slate-600 font-mono">
+            {r.completionDate || "—"}
+          </span>
+        ),
+      },
+      {
+        header: "Completion Time",
+        cell: (r) => (
+          <span className="text-xs text-slate-600 font-mono">
+            {r.completionTime || "—"}
+          </span>
+        ),
+      },
     ];
 
     return cols;

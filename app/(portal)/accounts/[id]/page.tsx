@@ -33,6 +33,8 @@ import {
   uploadMediaAction,
 } from "@/features/accounts/action";
 import type { AccountItem } from "@/features/accounts/types";
+import { getAccountAssessmentResultsAction } from "@/features/assessments/action";
+import type { AssessmentResultItem } from "@/features/assessments/types";
 import { cn } from "@/lib/utils";
 import { validateImageFile } from "@/lib/validations";
 
@@ -47,6 +49,7 @@ export default function AccountDetailPage() {
   const { success, error: toastError } = useToast();
 
   const [account, setAccount] = useState<AccountItem | null>(null);
+  const [assessmentResults, setAssessmentResults] = useState<AssessmentResultItem[]>([]);
   const [fetching, setFetching] = useState(true);
 
   // View mode: "details" (matches screenshot 2) | "edit" (matches screenshot 3)
@@ -71,14 +74,22 @@ export default function AccountDetailPage() {
     setIsEditing(false);
     setImageFile(null);
 
-    getAccountByIdAction(idOrBhBp)
-      .then((res) => {
+    Promise.all([
+      getAccountByIdAction(idOrBhBp),
+      getAccountAssessmentResultsAction(idOrBhBp, { page: 0, size: 12 }),
+    ])
+      .then(([res, resultsRes]) => {
         if (!mounted) return;
         if (res.success && res.data) {
           setAccount(res.data);
           populateForm(res.data);
         } else {
           toastError(res.error || "Failed to load account details");
+        }
+        if (resultsRes.success && resultsRes.data?.content) {
+          setAssessmentResults(resultsRes.data.content);
+        } else {
+          setAssessmentResults([]);
         }
       })
       .catch((err) => {
@@ -461,47 +472,92 @@ export default function AccountDetailPage() {
               </CardHeader>
 
               <CardContent className="p-6 space-y-4">
-                {account.assessmentResults && account.assessmentResults.length > 0 ? (
-                  account.assessmentResults.map((result, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-lg border-l-4 border-l-emerald-600 border border-slate-200 bg-white p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <p className="font-bold text-slate-800 text-sm">{result.courseName}</p>
-                        <p className="text-slate-500">{result.language}</p>
-                      </div>
+                {assessmentResults.length > 0 ? (
+                  assessmentResults.map((result, idx) => {
+                    const raw =
+                      result.result === null || result.result === undefined
+                        ? ""
+                        : String(result.result).trim().toUpperCase();
+                    const isPass =
+                      raw === "TRUE" ||
+                      raw === "PASS" ||
+                      raw === "PASSED" ||
+                      raw === "ACTIVE" ||
+                      raw === "SUCCESS" ||
+                      raw === "COMPLETED";
+                    const isFail =
+                      raw === "FALSE" ||
+                      raw === "FAIL" ||
+                      raw === "FAILED" ||
+                      raw === "INACTIVE";
+                    const displayStatus = !raw
+                      ? "-"
+                      : isPass
+                        ? "PASS"
+                        : isFail
+                          ? "FAIL"
+                          : String(result.result).toUpperCase();
 
-                      <div className="space-y-1 md:text-center">
-                        <p className="font-semibold text-slate-800">
-                          {result.score} ({result.percentage})
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <span className="inline-block rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
-                            {result.status}
-                          </span>
-                          <a
-                            href={result.certificateUrl || "#"}
-                            onClick={(e) => {
-                              if (!result.certificateUrl || result.certificateUrl === "#") {
-                                e.preventDefault();
-                                success("Certificate viewing initiated");
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 text-blue-600 hover:underline font-medium text-xs"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Certificate
-                          </a>
+                    const correct = result.correctAnswerCount ?? 0;
+                    const total = result.totalQuestionCount ?? 0;
+                    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+                    const dateStr = result.completionDate || result.date || "—";
+                    const timeStr = result.completionTime ? ` ${result.completionTime}` : "";
+
+                    return (
+                      <div
+                        key={result.id ?? idx}
+                        className={cn(
+                          "rounded-lg border-l-4 border border-slate-200 bg-white p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs transition-colors hover:bg-slate-50/60",
+                          isPass
+                            ? "border-l-emerald-600"
+                            : isFail
+                              ? "border-l-rose-500"
+                              : "border-l-slate-400"
+                        )}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-bold text-slate-800 text-sm">{result.course}</p>
+                          <p className="text-slate-500 font-medium">{result.language || "—"}</p>
+                        </div>
+
+                        <div className="space-y-1.5 md:text-center">
+                          <p className="font-semibold text-slate-800">
+                            {correct} / {total} ({pct}%)
+                          </p>
+                          <div className="flex items-center md:justify-center gap-2">
+                            <span
+                              className={cn(
+                                "inline-block rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider",
+                                isPass
+                                  ? "bg-emerald-600"
+                                  : isFail
+                                    ? "bg-rose-600"
+                                    : "bg-slate-500"
+                              )}
+                            >
+                              {displayStatus}
+                            </span>
+                            {(result.retakeCount ?? 0) > 0 && (
+                              <span className="text-[11px] text-slate-500">
+                                Retakes: {result.retakeCount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1 text-slate-500 md:text-right">
+                          <p>
+                            Date: <span className="font-mono text-slate-700">{dateStr}{timeStr}</span>
+                          </p>
+                          <p>
+                            Training: <span className="text-slate-700">{result.modeOfTraining || "—"}</span>
+                            {result.trainer ? ` (${result.trainer})` : ""}
+                          </p>
                         </div>
                       </div>
-
-                      <div className="space-y-1 text-slate-500 md:text-right">
-                        <p>Date: {result.date}</p>
-                        <p>Training: {result.mode}</p>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="p-8 text-center text-slate-400 text-xs">
                     No assessment results found for this account.
