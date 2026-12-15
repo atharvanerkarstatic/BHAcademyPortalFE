@@ -1117,7 +1117,7 @@ export default function CourseDetailPage() {
         answer3: finalAns3,
         answer4: finalAns4,
         quizName: course.courseName || "Interactive Quiz",
-        questionType: "MCQ",
+        questionType: interactiveQType === "Text" ? "text" : "MCQ",
         answer1Url: finalAns1Url,
         answer2Url: finalAns2Url,
         answer3Url: finalAns3Url,
@@ -2945,6 +2945,12 @@ export default function CourseDetailPage() {
                                       } else if (iq.questionImageUrl) {
                                         setInteractiveQType("Pattern");
                                         setPatternImageUrl(iq.questionImageUrl || "");
+                                        setInteractiveOpt1(iq.answer1 || "");
+                                        setInteractiveOpt2(iq.answer2 || "");
+                                        setInteractiveOpt3(iq.answer3 || "");
+                                        setInteractiveOpt4(iq.answer4 || "");
+                                      } else if (String(iq.questionType || "").toLowerCase() === "text") {
+                                        setInteractiveQType("Text");
                                         setInteractiveOpt1(iq.answer1 || "");
                                         setInteractiveOpt2(iq.answer2 || "");
                                         setInteractiveOpt3(iq.answer3 || "");
