@@ -37,6 +37,7 @@ export default function AssessmentResultsPage() {
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
+  const [exportCompletionStatus, setExportCompletionStatus] = useState<"" | "true" | "false">("");
   const [isExporting, setIsExporting] = useState(false);
   const pageSize = 10;
 
@@ -418,6 +419,23 @@ export default function AssessmentResultsPage() {
                 className="h-9 text-xs"
               />
             </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="export-completion-status" className="text-xs font-semibold text-slate-700">
+                Completion Status
+              </Label>
+              <select
+                id="export-completion-status"
+                value={exportCompletionStatus}
+                onChange={(e) =>
+                  setExportCompletionStatus(e.target.value as "" | "true" | "false")
+                }
+                className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="">ALL</option>
+                <option value="true">COMPLETED</option>
+                <option value="false">NOTCOMPLETED</option>
+              </select>
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -445,7 +463,8 @@ export default function AssessmentResultsPage() {
                 try {
                   const res = await exportAssessmentResultsAction(
                     `${exportFrom}T00:00:00`,
-                    `${exportTo}T23:59:59`
+                    `${exportTo}T23:59:59`,
+                    exportCompletionStatus || undefined
                   );
                   if (res.success && res.data !== undefined) {
                     const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });

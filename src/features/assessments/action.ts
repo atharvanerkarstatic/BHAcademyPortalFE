@@ -272,7 +272,8 @@ export async function getAccountAssessmentResultsAction(
 
 export async function exportAssessmentResultsAction(
   from: string,
-  to: string
+  to: string,
+  completionStatus?: string
 ): Promise<{
   success: boolean;
   data?: string;
@@ -287,6 +288,9 @@ export async function exportAssessmentResultsAction(
     }
 
     const query = new URLSearchParams({ from, to });
+    if (completionStatus === "true" || completionStatus === "false") {
+      query.set("completionStatus", completionStatus);
+    }
     const res = await fetch(
       `${config.apiBaseUrl}/v1/export/assessment-results?${query.toString()}`,
       {
