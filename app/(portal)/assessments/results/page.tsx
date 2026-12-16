@@ -433,7 +433,7 @@ export default function AssessmentResultsPage() {
               >
                 <option value="">ALL</option>
                 <option value="true">COMPLETED</option>
-                <option value="false">NOTCOMPLETED</option>
+                <option value="false">NOT COMPLETED</option>
               </select>
             </div>
           </div>
