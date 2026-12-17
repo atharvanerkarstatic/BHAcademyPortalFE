@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { CalendarClock, Loader2, RefreshCw } from "lucide-react";
+import { CalendarClock, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable, type Column } from "@/components/common/data-table";
@@ -10,10 +10,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/toast";
-import { getReportFilterOptionsAction } from "@/features/reports/action";
 import {
   createScheduledReportAction,
+  updateScheduledReportAction,
+  deleteScheduledReportAction,
   getScheduledReportFilterOptionsAction,
   getScheduledReportsAction,
 } from "@/features/report-scheduler/action";
@@ -55,10 +66,9 @@ export default function ReportSchedulerPage() {
     regions: [],
     trainers: [],
     languages: [],
+    courses: [],
   });
-  const [courses, setCourses] = useState<{ id: string; name: string }[]>([]);
-  const [reportLanguages, setReportLanguages] = useState<{ id: string; name: string }[]>([]);
-  const [loadingRegions, setLoadingRegions] = useState(false);
+  const [loadingFilters, setLoadingFilters] = useState(false);
 
   // Form state
   const [modeOfTraining, setModeOfTraining] = useState("ALL");
@@ -70,6 +80,10 @@ export default function ReportSchedulerPage() {
   const [period, setPeriod] = useState("MTD");
   const [frequency, setFrequency] = useState("DAILY");
   const [emailIds, setEmailIds] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingStatus, setEditingStatus] = useState<boolean>(true);
+  const [reportToDelete, setReportToDelete] = useState<ScheduledReportItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Table state
   const [page, setPage] = useState(1);
@@ -104,42 +118,33 @@ export default function ReportSchedulerPage() {
     [success, toastError]
   );
 
-  // Initial load: filter options, courses, and scheduled reports
+  // Initial load: filter options and scheduled reports
   useEffect(() => {
     (async () => {
-      const [optsRes, reportOptsRes] = await Promise.all([
-        getScheduledReportFilterOptionsAction(),
-        getReportFilterOptionsAction({ fields: ["language", "course"] }),
-      ]);
-
+      const optsRes = await getScheduledReportFilterOptionsAction();
       if (optsRes.success && optsRes.data) {
         setFilterOptions(optsRes.data);
-      }
-      if (reportOptsRes.languages) {
-        setReportLanguages(reportOptsRes.languages);
-      }
-      if (reportOptsRes.courses) {
-        setCourses(reportOptsRes.courses);
       }
     })();
 
     loadScheduledReports(1);
   }, [loadScheduledReports]);
 
-  // Refetch regions whenever modeOfTraining or division changes
-  const handleModeOrDivisionChange = async (nextMode: string, nextDivision: string) => {
-    setRegion("ALL");
-    setLoadingRegions(true);
+  // Refetch filter options whenever modeOfTraining, division, region, or trainer changes
+  const refreshFilterOptions = async (params: {
+    modeOfTraining: string;
+    division: string;
+    region: string;
+    trainer: string;
+  }) => {
+    setLoadingFilters(true);
     try {
-      const res = await getScheduledReportFilterOptionsAction({
-        modeOfTraining: nextMode,
-        division: nextDivision,
-      });
+      const res = await getScheduledReportFilterOptionsAction(params);
       if (res.success && res.data) {
         setFilterOptions(res.data);
       }
     } finally {
-      setLoadingRegions(false);
+      setLoadingFilters(false);
     }
   };
 
@@ -158,25 +163,42 @@ export default function ReportSchedulerPage() {
     }
 
     startSubmitTransition(async () => {
-      const res = await createScheduledReportAction({
-        modeOfTraining,
-        division,
-        region,
-        trainer,
-        language,
-        course,
-        period,
-        frequency,
-        emailIds: cleanEmails,
-      });
+      const res = editingId
+        ? await updateScheduledReportAction(editingId, {
+            modeOfTraining,
+            division,
+            region,
+            trainer,
+            language,
+            course,
+            period,
+            frequency,
+            emailIds: cleanEmails,
+            status: editingStatus,
+          })
+        : await createScheduledReportAction({
+            modeOfTraining,
+            division,
+            region,
+            trainer,
+            language,
+            course,
+            period,
+            frequency,
+            emailIds: cleanEmails,
+          });
 
       if (res.success) {
-        success(res.message || "Scheduled report created successfully");
+        success(
+          res.message ||
+            (editingId ? "Scheduled report updated successfully" : "Scheduled report created successfully")
+        );
+        setEditingId(null);
         setEmailIds("");
         setPage(1);
         loadScheduledReports(1);
       } else {
-        toastError(res.error || "Failed to schedule report.");
+        toastError(res.error || "Failed to save scheduled report.");
       }
     });
   };
@@ -237,6 +259,59 @@ export default function ReportSchedulerPage() {
         cell: (r) => <StatusText active={r.status} />,
         className: "w-24",
       },
+      {
+        header: "Actions",
+        cell: (r) => (
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => {
+                const m = r.filters?.modeOfTraining?.value || "ALL";
+                const d = r.filters?.division?.value || "ALL";
+                const reg = r.filters?.region?.value || "ALL";
+                const t = r.filters?.trainer?.value || "ALL";
+                const l = r.filters?.language?.value || "ALL";
+                const c = r.filters?.course?.value || "ALL";
+                setEditingId(r.id);
+                setEditingStatus(r.status);
+                setModeOfTraining(m);
+                setDivision(d);
+                setRegion(reg);
+                setTrainer(t);
+                setLanguage(l);
+                setCourse(c);
+                setPeriod(r.period || "MTD");
+                setFrequency(r.frequency || "DAILY");
+                setEmailIds((r.emailIds || []).join(", "));
+                refreshFilterOptions({
+                  modeOfTraining: m,
+                  division: d,
+                  region: reg,
+                  trainer: t,
+                });
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+              title="Edit Scheduled Report"
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setReportToDelete(r)}
+              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              title="Delete Scheduled Report"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        ),
+        className: "w-24 text-right",
+      },
     ],
     []
   );
@@ -276,7 +351,13 @@ export default function ReportSchedulerPage() {
                   onChange={(e) => {
                     const next = e.target.value;
                     setModeOfTraining(next);
-                    handleModeOrDivisionChange(next, division);
+                    setRegion("ALL");
+                    refreshFilterOptions({
+                      modeOfTraining: next,
+                      division,
+                      region: "ALL",
+                      trainer,
+                    });
                   }}
                   className={selectClassName}
                 >
@@ -302,7 +383,13 @@ export default function ReportSchedulerPage() {
                   onChange={(e) => {
                     const next = e.target.value;
                     setDivision(next);
-                    handleModeOrDivisionChange(modeOfTraining, next);
+                    setRegion("ALL");
+                    refreshFilterOptions({
+                      modeOfTraining,
+                      division: next,
+                      region: "ALL",
+                      trainer,
+                    });
                   }}
                   className={selectClassName}
                 >
@@ -325,12 +412,21 @@ export default function ReportSchedulerPage() {
                 <select
                   id="region"
                   value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  disabled={loadingRegions}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setRegion(next);
+                    refreshFilterOptions({
+                      modeOfTraining,
+                      division,
+                      region: next,
+                      trainer,
+                    });
+                  }}
+                  disabled={loadingFilters}
                   className={selectClassName}
                 >
                   <option value="ALL">
-                    {loadingRegions ? "Loading regions..." : "All Regions"}
+                    {loadingFilters ? "Loading..." : "All Regions"}
                   </option>
                   {filterOptions.regions.map((reg) => (
                     <option key={reg} value={reg}>
@@ -350,7 +446,16 @@ export default function ReportSchedulerPage() {
                 <select
                   id="trainer"
                   value={trainer}
-                  onChange={(e) => setTrainer(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setTrainer(next);
+                    refreshFilterOptions({
+                      modeOfTraining,
+                      division,
+                      region,
+                      trainer: next,
+                    });
+                  }}
                   className={selectClassName}
                 >
                   <option value="ALL">All Trainers</option>
@@ -376,9 +481,9 @@ export default function ReportSchedulerPage() {
                   className={selectClassName}
                 >
                   <option value="ALL">All Languages</option>
-                  {reportLanguages.map((lang) => (
+                  {filterOptions.languages.map((lang) => (
                     <option key={lang.id} value={String(lang.id)}>
-                      {lang.name}
+                      {lang.language}
                     </option>
                   ))}
                 </select>
@@ -398,9 +503,9 @@ export default function ReportSchedulerPage() {
                   className={selectClassName}
                 >
                   <option value="ALL">All Courses</option>
-                  {courses.map((c) => (
+                  {(filterOptions.courses || []).map((c) => (
                     <option key={c.id} value={String(c.id)}>
-                      {c.name}
+                      {c.name || c.title || c.courseName || `Course ${c.id}`}
                     </option>
                   ))}
                 </select>
@@ -483,7 +588,7 @@ export default function ReportSchedulerPage() {
             {/* Submit Button */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2">
               <div className="hidden sm:block" />
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-3 flex items-center gap-3">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
@@ -492,12 +597,28 @@ export default function ReportSchedulerPage() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                      Scheduling...
+                      {editingId ? "Updating..." : "Scheduling..."}
                     </>
+                  ) : editingId ? (
+                    "Update Report"
                   ) : (
                     "Schedule Report"
                   )}
                 </Button>
+                {editingId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setEditingId(null);
+                      setEmailIds("");
+                    }}
+                    className="text-xs"
+                  >
+                    Cancel
+                  </Button>
+                )}
               </div>
             </div>
           </form>
@@ -539,6 +660,46 @@ export default function ReportSchedulerPage() {
           },
         }}
       />
+
+      <AlertDialog
+        open={Boolean(reportToDelete)}
+        onOpenChange={(open) => !open && setReportToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Scheduled Report?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this scheduled report ({reportToDelete?.reportName})? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!reportToDelete) return;
+                setIsDeleting(true);
+                try {
+                  const res = await deleteScheduledReportAction(reportToDelete.id);
+                  if (res.success) {
+                    success(res.message || "Scheduled report deleted successfully");
+                    setReportToDelete(null);
+                    loadScheduledReports(page);
+                  } else {
+                    toastError(res.error || "Failed to delete scheduled report.");
+                  }
+                } finally {
+                  setIsDeleting(false);
+                }
+              }}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

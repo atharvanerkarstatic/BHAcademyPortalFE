@@ -23,12 +23,20 @@ export type LanguageFilterOption = {
   languageCode: string;
 };
 
+export type CourseFilterOption = {
+  id: number;
+  name?: string;
+  title?: string;
+  courseName?: string;
+};
+
 export type ScheduledReportFilterOptions = {
   modeOfTraining: ModeOfTrainingOption[];
   divisions: string[];
   regions: string[];
   trainers: TrainerFilterOption[];
   languages: LanguageFilterOption[];
+  courses: CourseFilterOption[];
 };
 
 export type FilterValueLabel = {
@@ -82,4 +90,8 @@ export type CreateScheduledReportPayload = {
   period: string;
   frequency: string;
   emailIds: string;
+};
+
+export type UpdateScheduledReportPayload = CreateScheduledReportPayload & {
+  status: boolean;
 };

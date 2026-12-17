@@ -5,6 +5,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 import type {
   ApiResponse,
   CreateScheduledReportPayload,
+  UpdateScheduledReportPayload,
   ScheduledReportFilterOptions,
   ScheduledReportItem,
   ScheduledReportPageResponse,
@@ -13,13 +14,21 @@ import type {
 export async function getScheduledReportFilterOptionsAction(params?: {
   modeOfTraining?: string;
   division?: string;
+  region?: string;
+  trainer?: string;
 }) {
   const query = new URLSearchParams();
-  if (params?.modeOfTraining && params.modeOfTraining !== "ALL") {
+  if (params?.modeOfTraining) {
     query.set("modeOfTraining", params.modeOfTraining);
   }
-  if (params?.division && params.division !== "ALL") {
+  if (params?.division) {
     query.set("division", params.division);
+  }
+  if (params?.region) {
+    query.set("region", params.region);
+  }
+  if (params?.trainer) {
+    query.set("trainer", params.trainer);
   }
 
   const qs = query.toString();
@@ -43,6 +52,7 @@ export async function getScheduledReportFilterOptionsAction(params?: {
         regions: [],
         trainers: [],
         languages: [],
+        courses: [],
       } as ScheduledReportFilterOptions,
     };
   }
@@ -110,6 +120,59 @@ export async function createScheduledReportAction(payload: CreateScheduledReport
     return {
       success: false,
       error: error instanceof ApiError ? error.message : "Failed to schedule report.",
+    };
+  }
+}
+
+export async function updateScheduledReportAction(
+  id: number | string,
+  payload: UpdateScheduledReportPayload
+) {
+  try {
+    const res = await apiFetch<ApiResponse<ScheduledReportItem>>(
+      `/v1/scheduled-reports/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
+
+    revalidatePath("/report-scheduler");
+
+    return {
+      success: true,
+      data: res.data,
+      message: res.message || "Scheduled report updated successfully",
+    };
+  } catch (error) {
+    console.error(`Failed to update scheduled report ${id}:`, error);
+    return {
+      success: false,
+      error: error instanceof ApiError ? error.message : "Failed to update scheduled report.",
+    };
+  }
+}
+
+export async function deleteScheduledReportAction(id: number | string) {
+  try {
+    const res = await apiFetch<ApiResponse<void>>(
+      `/v1/scheduled-reports/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    revalidatePath("/report-scheduler");
+
+    return {
+      success: true,
+      message: res?.message || "Scheduled report deleted successfully",
+    };
+  } catch (error) {
+    console.error(`Failed to delete scheduled report ${id}:`, error);
+    return {
+      success: false,
+      error: error instanceof ApiError ? error.message : "Failed to delete scheduled report.",
     };
   }
 }
