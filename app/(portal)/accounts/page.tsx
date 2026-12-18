@@ -481,7 +481,7 @@ export default function AccountsPage() {
               )}
             >
               <FileSpreadsheet className="h-4 w-4 text-blue-600" />
-              Bulk Update Accounts
+              Bulk Create Accounts
             </button>
           )}
         </div>
@@ -574,7 +574,7 @@ export default function AccountsPage() {
             <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-4 space-y-2 text-xs text-slate-700">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <p className="text-slate-700">
-                  Upload an Excel or CSV file mapping user Mobile Numbers to their official Berger Paints (BP) numbers.
+                  Upload a CSV file mapping user Mobile Numbers to their official MS (BP) numbers to update existing Account records.
                 </p>
                 <Button
                   variant="outline"
@@ -626,7 +626,7 @@ export default function AccountsPage() {
             <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-4 space-y-2 text-xs text-slate-700">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <p className="text-slate-700">
-                  Upload an Excel or CSV spreadsheet containing full account profiles (Mobile Number, Name, BP Number, City, State, etc.).
+                  Upload an Excel or CSV spreadsheet to create new accounts (Mobile Number, Name, BP Number, City, State, etc.).
                 </p>
                 <Button
                   variant="outline"
