@@ -58,8 +58,8 @@ export default function LoginForm({ ip }: { ip: ReactNode }) {
       return;
     }
 
-    if (cleanPassword.length < 8) {
-      toastError("Password must be at least 8 characters long");
+    if (cleanPassword.length < 10) {
+      toastError("Password must be at least 10 characters long");
       return;
     }
 

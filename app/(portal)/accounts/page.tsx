@@ -620,7 +620,7 @@ export default function AccountsPage() {
           </div>
         )}
 
-        {/* TAB 3: BULK UPDATE ACCOUNTS */}
+        {/* TAB 3: BULK CREATE ACCOUNTS */}
         {activeTab === "bulk_users" && canImport && (
           <div className="p-6 space-y-6">
             <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-4 space-y-2 text-xs text-slate-700">
