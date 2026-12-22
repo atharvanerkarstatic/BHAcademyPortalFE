@@ -87,6 +87,7 @@ export default function LoginForm({ ip }: { ip: ReactNode }) {
       ) {
         throw err;
       }
+      console.error("Login action error:", err);
       toastError("Something went wrong. Please check your network and try again.");
       setLoading(false);
     }
