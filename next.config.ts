@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
+      allowedOrigins: [
+        "apbhacademydev.asianpaints.com",
+        "ap-sarthi-dev-8f671505fdd8.herokuapp.com",
+      ],
     },
   },
   turbopack: {
