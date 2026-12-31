@@ -63,8 +63,8 @@ export default function ModuleWiseSummaryReportPage() {
     <ReportPageLayout
       title="Module Wise Assessment"
       breadcrumbTitle="Module Wise Summary"
-      fields={["modeOfTraining", "trainer", "division", "region", "language", "course", "dateRange"]}
-      hideFieldsOnPhysical={["division", "region", "language", "course", "trainer"]}
+      fields={["modeOfTraining", "division", "region", "language", "course", "dateRange"]}
+      hideFieldsOnPhysical={["division", "region", "language", "course"]}
       exportPermission={["module-wise-summary.export", "reports.export", "reports.read", "audit.read", "system.all"]}
       divisionPermission={["module-wise-summary.export", "module-wise-summary.read", "reports.export", "reports.read", "dashboard.read", "audit.read"]}
       autoFetchOnMount={true}
