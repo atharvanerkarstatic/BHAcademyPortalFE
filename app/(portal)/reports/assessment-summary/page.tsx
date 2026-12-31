@@ -21,15 +21,22 @@ export default function AssessmentSummaryReportPage() {
   });
 
   const fetchDashboardData = async (filters: ReportFilterState, showToast = false) => {
-    const res = await getAssessmentSummaryDashboardAction({
-      trainingMode: filters.modeOfTraining || "PHYSICAL",
-      trainerId: filters.trainer || null,
-      languageId: filters.languageId || null,
-      courseId: filters.courseId || null,
-      coursreId: filters.courseId || null,
-      startDate: filters.startDate || "",
-      endDate: filters.endDate || "",
-    });
+    const isPhysical = filters.modeOfTraining === "PHYSICAL";
+    const res = await getAssessmentSummaryDashboardAction(
+      isPhysical
+        ? {
+            trainingMode: "PHYSICAL",
+            startDate: filters.startDate || "",
+            endDate: filters.endDate || "",
+          }
+        : {
+            trainingMode: filters.modeOfTraining || "VIRTUAL",
+            languageId: filters.languageId || null,
+            courseId: filters.courseId || null,
+            startDate: filters.startDate || "",
+            endDate: filters.endDate || "",
+          }
+    );
 
     if (res.success && res.data) {
       setSummaryData(res.data);
@@ -58,6 +65,7 @@ export default function AssessmentSummaryReportPage() {
     <ReportPageLayout
       title="Assessment Results Summary"
       breadcrumbTitle="Assessment Summary"
+      hideFieldsOnPhysical={["language", "course", "trainer"]}
       fields={["modeOfTraining", "trainer", "language", "course", "dateRange"]}
       layoutMode="split"
       showEmailSection={false}

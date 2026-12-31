@@ -32,6 +32,7 @@ export interface ReportPageLayoutProps {
   breadcrumbTitle?: string;
   defaultEmail?: string;
   fields?: FilterFieldType[];
+  hideFieldsOnPhysical?: FilterFieldType[];
   onGenerate: (filters: ReportFilterState) => Promise<ExportReportResult>;
   onViewReport?: (filters: ReportFilterState) => Promise<void> | void;
   autoFetchOnMount?: boolean;
@@ -49,6 +50,7 @@ export function ReportPageLayout({
   breadcrumbTitle,
   defaultEmail = "",
   fields = ["language", "course", "dateRange"],
+  hideFieldsOnPhysical,
   onGenerate,
   onViewReport,
   autoFetchOnMount = true,
@@ -215,7 +217,9 @@ export function ReportPageLayout({
     });
   };
 
-  const hasField = (f: FilterFieldType) => fields.includes(f);
+  const hasField = (f: FilterFieldType) =>
+    fields.includes(f) &&
+    !(modeOfTraining === "PHYSICAL" && hideFieldsOnPhysical?.includes(f));
 
   const filterFormCard = (
     <div className="rounded-xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">

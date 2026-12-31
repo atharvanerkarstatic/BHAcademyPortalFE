@@ -20,16 +20,23 @@ export default function ModuleWiseSummaryReportPage() {
 
   const fetchDashboardData = async (filters: ReportFilterState, showToast = false) => {
     setLoading(true);
-    const res = await getModuleWiseDashboardAction({
-      division: filters.division || null,
-      region: filters.region || null,
-      trainerId: filters.trainer || null,
-      trainer: filters.trainer || null,
-      languageId: filters.languageId || null,
-      startDate: filters.startDate || null,
-      endDate: filters.endDate || null,
-      modeOfTraining: filters.modeOfTraining || "VIRTUAL",
-    });
+    const isPhysical = filters.modeOfTraining === "PHYSICAL";
+    const res = await getModuleWiseDashboardAction(
+      isPhysical
+        ? {
+            startDate: filters.startDate || null,
+            endDate: filters.endDate || null,
+            modeOfTraining: "PHYSICAL",
+          }
+        : {
+            division: filters.division || null,
+            region: filters.region || null,
+            languageId: filters.languageId || null,
+            startDate: filters.startDate || null,
+            endDate: filters.endDate || null,
+            modeOfTraining: filters.modeOfTraining || "VIRTUAL",
+          }
+    );
 
     if (res.success && res.data) {
       setReportData(res.data);
@@ -57,6 +64,7 @@ export default function ModuleWiseSummaryReportPage() {
       title="Module Wise Assessment"
       breadcrumbTitle="Module Wise Summary"
       fields={["modeOfTraining", "trainer", "division", "region", "language", "course", "dateRange"]}
+      hideFieldsOnPhysical={["division", "region", "language", "course", "trainer"]}
       exportPermission={["module-wise-summary.export", "reports.export", "reports.read", "audit.read", "system.all"]}
       divisionPermission={["module-wise-summary.export", "module-wise-summary.read", "reports.export", "reports.read", "dashboard.read", "audit.read"]}
       autoFetchOnMount={true}
