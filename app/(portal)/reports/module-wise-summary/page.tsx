@@ -72,12 +72,17 @@ export default function ModuleWiseSummaryReportPage() {
         await fetchDashboardData(filters, true);
       }}
       onGenerate={async (filters) => {
+        if (filters.modeOfTraining === "PHYSICAL") {
+          return exportCourseWiseAssessmentAction({
+            modeOfTraining: "PHYSICAL",
+            startDate: filters.startDate,
+            endDate: filters.endDate,
+          });
+        }
         return exportCourseWiseAssessmentAction({
-          modeOfTraining: filters.modeOfTraining,
+          modeOfTraining: filters.modeOfTraining || "VIRTUAL",
           division: filters.division,
           region: filters.region,
-          trainer: filters.trainer,
-          trainerId: filters.trainer,
           languageId: filters.languageId,
           courseId: filters.courseId,
           startDate: filters.startDate,
