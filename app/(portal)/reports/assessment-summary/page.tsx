@@ -66,7 +66,7 @@ export default function AssessmentSummaryReportPage() {
       title="Assessment Results Summary"
       breadcrumbTitle="Assessment Summary"
       hideFieldsOnPhysical={["language", "course"]}
-      fields={["modeOfTraining", "trainer", "language", "course", "dateRange"]}
+      fields={["modeOfTraining", "language", "course", "dateRange"]}
       layoutMode="split"
       showEmailSection={false}
       autoFetchOnMount={true}
